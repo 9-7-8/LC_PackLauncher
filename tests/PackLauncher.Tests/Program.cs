@@ -12,6 +12,8 @@ namespace PackLauncher.Tests
     static class Program
     {
         static int failed, passed;
+        // test files go next to the test tool (never in %TEMP%)
+        static readonly string Scratch = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "unit-scratch");
 
         static int Main(string[] args)
         {
@@ -159,12 +161,16 @@ namespace PackLauncher.Tests
             Check(a.Slug == "9-7-8_LC_FriendsPack", "short name slug: " + a.Slug);
             var b = PackLocation.Parse("9-7-8/LC_FriendsPack/packs/weekend.json");
             Check(b.Url.EndsWith("/HEAD/packs/weekend.json"), "short name with path");
-            var c = PackLocation.Parse("https://example.com/my/pack.json");
-            Check(c.Url == "https://example.com/my/pack.json" && c.Slug.StartsWith("pack-"), "url slug: " + c.Slug);
+            var c = PackLocation.Parse("https://raw.githubusercontent.com/9-7-8/LC_FriendsPack/main/pack.json");
+            Check(c.Url.EndsWith("/main/pack.json") && c.Slug.StartsWith("9-7-8_LC_FriendsPack-"), "url slug: " + c.Slug);
+            Throws<FormatException>(() => PackLocation.Parse("https://example.com/my/pack.json"), "url on another host");
+            Throws<FormatException>(() => PackLocation.Parse("http://raw.githubusercontent.com/a/b/main/pack.json"), "plain http url");
+            Check(Http.IsAllowed(new Uri("https://gcdn.thunderstore.io/x.zip")) && !Http.IsAllowed(new Uri("https://thunderstore.io.evil.com/x")), "host list");
             Throws<FormatException>(() => PackLocation.Parse(""), "empty input");
             Throws<FormatException>(() => PackLocation.Parse("a/../b"), "dotdot short name");
             Throws<FormatException>(() => PackLocation.Parse("just some words"), "nonsense input");
-            var tmp = Path.Combine(Path.GetTempPath(), "pl-test-pack.json");
+            Directory.CreateDirectory(Scratch);
+            var tmp = Path.Combine(Scratch, "pl-test-pack.json");
             File.WriteAllText(tmp, "{}");
             var d = PackLocation.Parse(tmp);
             Check(d.LocalPath == Path.GetFullPath(tmp) && d.Url == null && d.Slug.StartsWith("local_pl-test-pack-"), "local file");
@@ -242,13 +248,20 @@ mods:
             foreach (var bad in new[] { "../x", "a/../../x", "a\\..\\..\\x", "/abs/x", "\\abs\\x", "C:/x", "C:x", "a/b:stream", "a/ ../x", "a/../x", "a/<x>", "a/... /x" })
                 Throws<InvalidDataException>(() => ZipSafety.SafeRelative(bad), "unsafe path " + bad);
 
-            var root = Path.Combine(Path.GetTempPath(), "pl-test-" + Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(Scratch, "zip-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try
             {
                 Check(ZipSafety.Inside(root, "a/b.txt").StartsWith(root), "inside ok");
                 Throws<InvalidDataException>(() => ZipSafety.Inside(root, "../x"), "inside escape");
                 Throws<InvalidDataException>(() => ZipSafety.Inside(Path.Combine(root, "pro"), "../profile2/x"), "inside sibling with shared prefix");
+
+                // a zip holding a program: the program is not written, the rest is
+                var withExe = Path.Combine(root, "withexe.zip");
+                using (var z = ZipFile.Open(withExe, ZipArchiveMode.Create)) { Write(z, "B.dll", "x"); Write(z, "tools/setup.exe", "MZ"); }
+                var p2 = Path.Combine(root, "profile2");
+                var f2 = Installer.InstallZip(p2, "A-B", withExe);
+                Check(f2.Count == 1 && !File.Exists(Path.Combine(p2, "BepInEx", "plugins", "A-B", "tools", "setup.exe")), "exe in zip not written");
 
                 // an evil zip: nothing at all may be written, not even its good files
                 var evil = Path.Combine(root, "evil.zip");
@@ -303,6 +316,7 @@ mods:
             Check(Installer.MapCodeFile("BepInEx/plugins/x753-More_Suits/moresuits/a.json") == "BepInEx/plugins/x753-More_Suits/moresuits/a.json", "code BepInEx file");
             Check(Installer.MapCodeFile("winhttp.dll") == null, "code root file skipped");
             Check(GitHub.NamespaceFor("9-7-8") == "9_7_8", "github namespace");
+            Check(Layout.IsBlocked("BepInEx/plugins/A-B/setup.EXE") && Layout.IsBlocked("BepInEx/plugins/A-B/run.ps1") && !Layout.IsBlocked("BepInEx/plugins/A-B/B.dll"), "programs and scripts blocked");
         }
     }
 }

@@ -131,7 +131,7 @@ namespace PackLauncher.Core
             {
                 var old = state.Packages.FirstOrDefault(h => h.Key.Equals(p.Key, StringComparison.OrdinalIgnoreCase));
                 if (old != null) { DeleteFiles(profileDir, old.Files); state.Packages.Remove(old); }
-                var files = InstallZip(profileDir, p.Key, zips[p.Key]);
+                var files = InstallZip(profileDir, p.Key, zips[p.Key], log);
                 state.Packages.Add(new InstalledPackage
                 {
                     Key = p.Key, Version = p.Version, Source = p.Source, Description = p.Info.Description,
@@ -155,7 +155,7 @@ namespace PackLauncher.Core
         }
 
         /// <summary>Installs one Thunderstore-format zip in the r2modman layout. Returns the files written (configs excluded).</summary>
-        public static List<string> InstallZip(string profileDir, string key, string zipPath)
+        public static List<string> InstallZip(string profileDir, string key, string zipPath, Log log = null)
         {
             var written = new List<string>();
             using (var zip = ZipFile.OpenRead(zipPath))
@@ -166,6 +166,7 @@ namespace PackLauncher.Core
                 {
                     var dest = Layout.Map(key, rel, hasBep);
                     if (dest == null) continue;
+                    if (Layout.IsBlocked(dest)) { log?.Warn($"{key}: skipped {rel} (programs and scripts are never installed)"); continue; }
                     var full = ZipSafety.Inside(profileDir, dest);
                     if (Layout.IsConfig(dest) && File.Exists(full)) continue; // keep the user's settings
                     Directory.CreateDirectory(Path.GetDirectoryName(full));
@@ -191,7 +192,7 @@ namespace PackLauncher.Core
                     var rel = ZipSafety.SafeRelative(e.FullName);
                     if (rel == null || rel.Equals("export.r2x", StringComparison.OrdinalIgnoreCase)) continue;
                     string dest = MapCodeFile(rel);
-                    if (dest == null) { log.Info($"  skipped {rel} (not a settings file)"); continue; }
+                    if (dest == null || Layout.IsBlocked(dest)) { log.Info($"  skipped {rel} (not a settings file)"); continue; }
                     var full = ZipSafety.Inside(profileDir, dest);
                     Directory.CreateDirectory(Path.GetDirectoryName(full));
                     e.ExtractToFile(full, true);

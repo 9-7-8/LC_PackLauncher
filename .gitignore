@@ -2,3 +2,5 @@ SPEC-raw.md
 work/
 bin/
 obj/
+release/
+tools/private-words.txt

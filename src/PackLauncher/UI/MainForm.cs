@@ -26,6 +26,7 @@ namespace PackLauncher.UI
             Text = $"{AppInfo.Name} {AppInfo.Version} - Lethal Company";
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Size = new Size(900, 650);
             MinimumSize = new Size(600, 400);
             StartPosition = FormStartPosition.CenterScreen;
@@ -134,7 +135,7 @@ namespace PackLauncher.UI
         void OpenFolder()
         {
             if (session?.ProfileDir != null && Directory.Exists(session.ProfileDir))
-                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + session.ProfileDir + "\"") { UseShellExecute = false });
+                Process.Start(new ProcessStartInfo(session.ProfileDir) { UseShellExecute = true }); // Windows opens the folder in its own file window
         }
     }
 

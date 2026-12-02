@@ -197,6 +197,7 @@ namespace PackLauncher.Core
             if (t.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || t.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
             {
                 var uri = new Uri(t);
+                if (!Http.IsAllowed(uri)) throw new FormatException($"Pack URLs must be https links to GitHub (raw.githubusercontent.com) or Thunderstore, not {uri.Host}.");
                 var name = Path.GetFileNameWithoutExtension(uri.AbsolutePath.TrimEnd('/'));
                 var segs = uri.AbsolutePath.Trim('/').Split('/');
                 // raw.githubusercontent.com/owner/repo/branch/pack.json -> owner_repo

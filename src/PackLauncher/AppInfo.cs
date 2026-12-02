@@ -18,7 +18,7 @@ namespace PackLauncher
         public const string FolderName = "PackLauncher";   // %APPDATA%\<FolderName>
         public const string Version = "0.1.0";
 
-        public static string UserAgent => FolderName + "/" + Version;
+        public static string UserAgent => $"{FolderName}/{Version} (Lethal Company modpack installer)";
 
         /// <summary>%APPDATA%\PackLauncher (override with PACKLAUNCHER_HOME for tests).</summary>
         public static string DataDir

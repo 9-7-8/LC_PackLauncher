@@ -22,7 +22,10 @@ namespace PackLauncher.Core
         public string ETag;
     }
 
-    /// <summary>All network access. Package downloads are limited to Thunderstore and GitHub hosts.</summary>
+    /// <summary>
+    /// All network access. HTTPS only, and only to Thunderstore and GitHub hosts: every redirect is followed by hand
+    /// and checked against the same list, so nothing is ever fetched from anywhere else.
+    /// </summary>
     public static class Http
     {
         static readonly HttpClient Client;
@@ -30,22 +33,56 @@ namespace PackLauncher.Core
         static Http()
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var handler = new HttpClientHandler { AllowAutoRedirect = true, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
+            var handler = new HttpClientHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
             Client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(5) };
             Client.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.UserAgent);
         }
 
-        static readonly string[] DownloadHosts = { "thunderstore.io", "github.com", "api.github.com", "raw.githubusercontent.com" };
-
-        /// <summary>Only Thunderstore and GitHub, over https (redirects from there to their CDNs are followed).</summary>
-        public static void CheckDownloadHost(string url)
+        /// <summary>The only hosts the app talks to.</summary>
+        public static readonly string[] AllowedHosts =
         {
-            var u = new Uri(url);
-            if (u.Scheme != Uri.UriSchemeHttps || !DownloadHosts.Any(h => u.Host.Equals(h, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Refusing to download from {u.Host}: packages only come from thunderstore.io and github.com.");
+            "thunderstore.io",                      // API, profile codes, package download links
+            "gcdn.thunderstore.io", "ccdn.thunderstore.io", "cdn.thunderstore.io", // Thunderstore's download servers
+            "api.github.com",                       // release lookups
+            "github.com",                           // release download links
+            "objects.githubusercontent.com", "release-assets.githubusercontent.com", // where GitHub sends release downloads
+            "raw.githubusercontent.com",            // the pack file itself (owner/repo/pack.json)
+        };
+
+        public static bool IsAllowed(Uri u) =>
+            u.Scheme == Uri.UriSchemeHttps && AllowedHosts.Any(h => u.Host.Equals(h, StringComparison.OrdinalIgnoreCase));
+
+        public static void CheckHost(Uri u)
+        {
+            if (!IsAllowed(u))
+                throw new InvalidOperationException($"Refusing to connect to {u.Scheme}://{u.Host}: {AppInfo.Name} only uses https to Thunderstore and GitHub.");
         }
 
-        /// <summary>GET with retries for 429/5xx and network errors. Throws on other failures.</summary>
+        /// <summary>Sends a GET, following up to 5 redirects, each checked against AllowedHosts. Caller disposes.</summary>
+        static HttpResponseMessage Send(string url, string accept, string etag, HttpCompletionOption option)
+        {
+            var uri = new Uri(url);
+            for (int hop = 0; hop < 6; hop++)
+            {
+                CheckHost(uri);
+                var req = new HttpRequestMessage(HttpMethod.Get, uri);
+                if (accept != null) req.Headers.Accept.ParseAdd(accept);
+                if (etag != null && hop == 0) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
+                var resp = Client.SendAsync(req, option).GetAwaiter().GetResult();
+                int code = (int)resp.StatusCode;
+                if (code >= 300 && code < 400 && code != 304 && resp.Headers.Location != null)
+                {
+                    var next = resp.Headers.Location.IsAbsoluteUri ? resp.Headers.Location : new Uri(uri, resp.Headers.Location);
+                    resp.Dispose();
+                    uri = next;
+                    continue;
+                }
+                return resp;
+            }
+            throw new IOException("Too many redirects: " + url);
+        }
+
+        /// <summary>GET with retries for 429/5xx and network errors.</summary>
         public static HttpResult Get(string url, string accept = null, string etag = null, bool gitHubApi = false)
         {
             Exception last = null;
@@ -54,49 +91,34 @@ namespace PackLauncher.Core
                 if (attempt > 0) Thread.Sleep(1500 * attempt * attempt);
                 try
                 {
-                    using (var req = new HttpRequestMessage(HttpMethod.Get, url))
+                    using (var resp = Send(url, accept, etag, HttpCompletionOption.ResponseContentRead))
                     {
-                        if (accept != null) req.Headers.Accept.ParseAdd(accept);
-                        if (etag != null) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
-                        using (var resp = Client.SendAsync(req).GetAwaiter().GetResult())
+                        if (gitHubApi && (resp.StatusCode == HttpStatusCode.Forbidden || (int)resp.StatusCode == 429)
+                            && resp.Headers.TryGetValues("X-RateLimit-Remaining", out var rem) && rem.FirstOrDefault() == "0")
                         {
-                            if (gitHubApi && (resp.StatusCode == HttpStatusCode.Forbidden || (int)resp.StatusCode == 429)
-                                && resp.Headers.TryGetValues("X-RateLimit-Remaining", out var rem) && rem.FirstOrDefault() == "0")
-                            {
-                                var reset = DateTime.Now.AddHours(1);
-                                if (resp.Headers.TryGetValues("X-RateLimit-Reset", out var rs) && long.TryParse(rs.FirstOrDefault(), out var epoch))
-                                    reset = DateTimeOffset.FromUnixTimeSeconds(epoch).LocalDateTime;
-                                throw new GitHubRateLimitException(reset);
-                            }
-                            if (resp.StatusCode == HttpStatusCode.NotModified)
-                                return new HttpResult { Status = resp.StatusCode, ETag = etag };
-                            if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500)
-                            { last = new HttpRequestException($"{(int)resp.StatusCode} {resp.ReasonPhrase} from {url}"); continue; }
-                            var body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                            if (!resp.IsSuccessStatusCode)
-                                return new HttpResult { Status = resp.StatusCode, Body = body };
-                            return new HttpResult { Status = resp.StatusCode, Body = body, ETag = resp.Headers.ETag?.ToString() };
+                            var reset = DateTime.Now.AddHours(1);
+                            if (resp.Headers.TryGetValues("X-RateLimit-Reset", out var rs) && long.TryParse(rs.FirstOrDefault(), out var epoch))
+                                reset = DateTimeOffset.FromUnixTimeSeconds(epoch).LocalDateTime;
+                            throw new GitHubRateLimitException(reset);
                         }
+                        if (resp.StatusCode == HttpStatusCode.NotModified)
+                            return new HttpResult { Status = resp.StatusCode, ETag = etag };
+                        if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500)
+                        { last = new HttpRequestException($"{(int)resp.StatusCode} {resp.ReasonPhrase} from {url}"); continue; }
+                        var body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        return new HttpResult { Status = resp.StatusCode, Body = body, ETag = resp.IsSuccessStatusCode ? resp.Headers.ETag?.ToString() : null };
                     }
                 }
-                catch (GitHubRateLimitException) { throw; }
                 catch (HttpRequestException e) { last = e; }
                 catch (System.Threading.Tasks.TaskCanceledException e) { last = new TimeoutException("Timed out: " + url, e); }
             }
             throw new IOException($"Could not reach {url}: {last?.Message}", last);
         }
 
-        public static string GetText(string url)
-        {
-            var r = Get(url);
-            if (r.Status != HttpStatusCode.OK) throw new IOException($"{(int)r.Status} {r.Status} from {url}");
-            return r.Body;
-        }
-
-        /// <summary>Downloads to a file (written to .part first, then moved). Only Thunderstore/GitHub hosts.</summary>
+        /// <summary>Downloads a zip to a file (written to .part first, then moved).</summary>
         public static void Download(string url, string destFile)
         {
-            CheckDownloadHost(url);
+            if (!destFile.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Only .zip files are downloaded");
             Directory.CreateDirectory(Path.GetDirectoryName(destFile));
             var part = destFile + ".part";
             Exception last = null;
@@ -105,7 +127,7 @@ namespace PackLauncher.Core
                 if (attempt > 0) Thread.Sleep(1500 * attempt * attempt);
                 try
                 {
-                    using (var resp = Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                    using (var resp = Send(url, null, null, HttpCompletionOption.ResponseHeadersRead))
                     {
                         if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500) { last = new HttpRequestException($"{(int)resp.StatusCode} from {url}"); continue; }
                         if (!resp.IsSuccessStatusCode) throw new IOException($"{(int)resp.StatusCode} {resp.ReasonPhrase} downloading {url}");

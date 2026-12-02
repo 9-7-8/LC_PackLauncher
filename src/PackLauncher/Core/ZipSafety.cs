@@ -121,6 +121,11 @@ namespace PackLauncher.Core
         public static bool HasBepInExFolder(IEnumerable<string> rels) =>
             rels.Any(r => r.Split('/').Length > 1 && r.Split('/')[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase));
 
+        static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".scr", ".com", ".msi", ".msp", ".lnk", ".reg", ".hta", ".cpl", ".pif" };
+
+        /// <summary>Programs and scripts are never written to disk, even if a mod zip contains them (mods only need DLLs and data).</summary>
+        public static bool IsBlocked(string rel) => BlockedExtensions.Any(e => rel.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+
         /// <summary>Config files are the user's to change: an existing one is never overwritten by a mod's default.</summary>
         public static bool IsConfig(string dest) => dest.StartsWith("BepInEx/config/", StringComparison.OrdinalIgnoreCase);
     }

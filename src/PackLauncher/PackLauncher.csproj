@@ -1,19 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- To rename the app: change AssemblyName and Product here, and the constants in AppInfo.cs. -->
+    <!-- To rename the app: change AssemblyName, Product and AssemblyTitle here, and the constants in AppInfo.cs. -->
     <AssemblyName>PackLauncher</AssemblyName>
     <Product>Pack Launcher</Product>
-    <Version>0.1.0</Version>
+    <AssemblyTitle>Pack Launcher</AssemblyTitle>
+    <Description>Installs a Lethal Company modpack from Thunderstore and GitHub and starts the game with it.</Description>
+    <Company>9-7-8</Company>
+    <Authors>9-7-8</Authors>
     <Copyright>Copyright (C) 2026 9-7-8. GPL-3.0-or-later.</Copyright>
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.0</FileVersion>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <InformationalVersion>0.1.0</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>PackLauncher</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- A plain IL exe: no packing, no obfuscation, no embedded assemblies. Same source gives the same bytes. -->
     <Deterministic>true</Deterministic>
-    <!-- No build-machine paths inside the exe. -->
     <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
@@ -30,5 +41,12 @@
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
   </ItemGroup>
+
+  <!-- Antivirus programs distrust exes without an icon or version details: refuse to build without them. -->
+  <Target Name="CheckIdentity" BeforeTargets="CoreCompile">
+    <Error Condition="'$(ApplicationIcon)' == '' Or !Exists('$(MSBuildProjectDirectory)\$(ApplicationIcon)')" Text="The exe needs an icon (ApplicationIcon)." />
+    <Error Condition="'$(ApplicationManifest)' == '' Or !Exists('$(MSBuildProjectDirectory)\$(ApplicationManifest)')" Text="The exe needs its app manifest." />
+    <Error Condition="'$(Company)' == '' Or '$(Product)' == '' Or '$(AssemblyTitle)' == '' Or '$(Description)' == '' Or '$(FileVersion)' == '' Or '$(Copyright)' == ''" Text="The exe needs full version details (Company, Product, AssemblyTitle, Description, FileVersion, Copyright)." />
+  </Target>
 
 </Project>
