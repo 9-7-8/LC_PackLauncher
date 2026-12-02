@@ -28,7 +28,15 @@ namespace PackLauncher.Core
             Log.Info($"{AppInfo.Name} {AppInfo.Version}: checking pack {Location.Input}");
             string json;
             if (Location.LocalPath != null) { Log.Info($"Reading {Location.LocalPath}"); json = File.ReadAllText(Location.LocalPath); }
-            else { Log.Info($"Reading {Location.Url}"); json = Http.GetText(Location.Url); }
+            else
+            {
+                Log.Info($"Reading {Location.Url}");
+                var r = Http.Get(Location.Url);
+                if (r.Status == System.Net.HttpStatusCode.NotFound)
+                    throw new FileNotFoundException($"No pack file at {Location.Url}. Check the pack name (owner/repo), and that the repo is public and has pack.json.");
+                if (r.Status != System.Net.HttpStatusCode.OK) throw new IOException($"Could not read the pack file: {(int)r.Status} {r.Status} from {Location.Url}");
+                json = r.Body;
+            }
             Pack = PackParser.Parse(json);
             Log.Info($"Pack \"{Pack.Name ?? Location.Slug}\": {Pack.Sources.Count} sources");
             Resolution = Resolver.Resolve(Pack, Log);
