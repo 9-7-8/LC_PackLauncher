@@ -26,8 +26,14 @@ namespace PackLauncher.Core
         public string Name;
         public string Description;
         public List<ISource> Sources = new List<ISource>();
+        /// <summary>
+        /// "replaces": original Author-Mod -> the pack's own replacement (a fork with the same plugin GUID).
+        /// A dependency on the original is satisfied by the replacement, so the original isn't installed next to it.
+        /// </summary>
+        public Dictionary<string, string> Replaces = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public List<string> DescribeSources() => Sources.SelectMany(s => s.Describe()).ToList();
+        public List<string> DescribeSources() => Sources.SelectMany(s => s.Describe())
+            .Concat(Replaces.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Select(kv => $"Replaces {kv.Key} with {kv.Value} (mods that need {kv.Key} get {kv.Value})")).ToList();
 
         /// <summary>Changes whenever the set of places the pack downloads from changes (used to ask again).</summary>
         public string SourcesFingerprint() => string.Join("\n", DescribeSources());
@@ -65,6 +71,17 @@ namespace PackLauncher.Core
                 if (!Types.TryGetValue(type, out var parse))
                     throw new FormatException($"Source {n} has type \"{type}\", which this version of {AppInfo.Name} ({AppInfo.Version}) doesn't know. A newer version may.");
                 pack.Sources.Add(parse(so, n));
+            }
+            if (obj.TryGetValue("replaces", out var rep))
+            {
+                var ro = Json.AsObject(rep) ?? throw new FormatException("\"replaces\" must be an object: { \"Original-Mod\": \"Fork-Mod\" }.");
+                foreach (var kv in ro)
+                {
+                    if (!PackageId.TryParse(kv.Key, out var from, out _) || from.Version != null || !(kv.Value is string to) || !PackageId.TryParse(to, out var toId, out _) || toId.Version != null)
+                        throw new FormatException($"\"replaces\": \"{kv.Key}\" -> \"{kv.Value}\" must both be Author-Mod, without a version.");
+                    if (from.Key.Equals(toId.Key, StringComparison.OrdinalIgnoreCase)) throw new FormatException($"\"replaces\": {from.Key} can't replace itself.");
+                    pack.Replaces[from.Key] = toId.Key;
+                }
             }
             return pack;
         }

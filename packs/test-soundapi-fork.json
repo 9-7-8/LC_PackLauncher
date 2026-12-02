@@ -1,0 +1,25 @@
+{
+  "name": "Test: loaforcsSoundAPI LethalCompany v81 Fork",
+  "description": "Two-player test session for loaforcsSoundAPI LethalCompany v81 Fork: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "loaforc-loaforcsSoundAPI-2.0.13",
+        "LethalResonance-LETHALRESONANCE-4.7.8",
+        "ButteryStancakes-EnemySoundFixes-1.5.10",
+        "Hardy-LCMaxSoundsFix-1.2.0"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_ModForks@loaforcsSoundAPI_LethalCompany_v81_Fork-v81.1.0"
+      ]
+    }
+  ],
+  "replaces": {
+    "loaforc-loaforcsSoundAPI_LethalCompany": "9_7_8-loaforcsSoundAPI_LethalCompany_v81_Fork"
+  }
+}

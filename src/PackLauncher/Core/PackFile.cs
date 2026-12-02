@@ -88,6 +88,8 @@ namespace PackLauncher.Core
             if (m.Success && !File.Exists(t))
             {
                 var file = m.Groups[3].Value.Length > 0 ? m.Groups[3].Value.TrimStart('/') : "pack.json";
+                // owner/repo/packs/friends means packs/friends.json
+                if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) file += ".json";
                 if (file.Split('/').Concat(new[] { m.Groups[1].Value, m.Groups[2].Value }).Any(p => p.Trim('.').Length == 0)) throw new FormatException("Bad path in pack name.");
                 var slug = Sanitize(m.Groups[1].Value + "_" + m.Groups[2].Value + (m.Groups[3].Value.Length > 0 ? "_" + Path.GetFileNameWithoutExtension(file) : ""));
                 return new PackLocation { Input = t, Url = $"https://raw.githubusercontent.com/{m.Groups[1].Value}/{m.Groups[2].Value}/HEAD/{file}", Slug = slug };
@@ -97,7 +99,7 @@ namespace PackLauncher.Core
                 var full = Path.GetFullPath(t);
                 return new PackLocation { Input = t, LocalPath = full, Slug = "local_" + Sanitize(Path.GetFileNameWithoutExtension(full)) + "-" + ShortHash(full.ToLowerInvariant()) };
             }
-            throw new FormatException($"\"{t}\" is not a pack name (owner/repo), a URL, or a file on this computer.");
+            throw new FormatException($"\"{t}\" is not a pack name (owner/repo or owner/repo/path/to/pack), a URL, or a file on this computer.");
         }
 
         public static string Sanitize(string s)

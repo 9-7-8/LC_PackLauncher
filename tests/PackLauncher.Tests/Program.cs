@@ -24,11 +24,12 @@ namespace PackLauncher.Tests
                 {
                     case "unit": return Unit();
                     case "install": return Install(args[1]);
+                    case "check": return CheckPack(args.Skip(1).ToArray());
                     case "code": return Code(args[1]);
                     case "play": return Play(args[1]);
                     case "lite": return MoreTests.Lite(args[1], args[2]);
                     case "lite-remove": return MoreTests.LiteRemove(args[1]);
-                    default: Console.WriteLine("usage: unit | install <pack> | code <profile code> | play <pack>"); return 2;
+                    default: Console.WriteLine("usage: unit | install <pack> | check <pack>... | code <profile code> | play <pack>"); return 2;
                 }
             }
             catch (Exception e) { Console.WriteLine("FAILED: " + e); return 1; }
@@ -55,6 +56,32 @@ namespace PackLauncher.Tests
             Console.WriteLine(again.Plan.UpToDate ? "SECOND CHECK: up to date" : "SECOND CHECK: NOT up to date");
             Console.WriteLine("PROFILE " + s.ProfileDir);
             return again.Plan.UpToDate ? 0 : 1;
+        }
+
+        /// <summary>
+        /// Dry run: reads each pack and resolves every mod to an exact version with the app's own parser and resolver
+        /// (the same Session.Check the window runs), without installing. Downloads only go to the cache.
+        /// Prints one line per package: key, version, where it comes from.
+        /// </summary>
+        static int CheckPack(string[] packs)
+        {
+            int bad = 0;
+            foreach (var pack in packs)
+            {
+                Console.WriteLine("==== " + pack);
+                try
+                {
+                    var log = new Log();
+                    log.Line += l => { if (l.Contains("WARNING: ") || l.Contains("ERROR: ")) Console.WriteLine("  " + l); };
+                    var s = new Session(log);
+                    s.Check(pack);
+                    foreach (var p in s.Resolution.Packages.Values.OrderBy(p => p.Explicit ? 0 : 1).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
+                        Console.WriteLine($"  {p.Key} {p.Version}  [{(p.Explicit ? p.Source : "dependency")}]");
+                    Console.WriteLine($"  OK: {s.Resolution.Packages.Count} packages");
+                }
+                catch (Exception e) { bad++; Console.WriteLine("  FAILED: " + e.Message); }
+            }
+            return bad == 0 ? 0 : 1;
         }
 
         static int Code(string code)
@@ -164,6 +191,13 @@ namespace PackLauncher.Tests
             Check(a.Slug == "9-7-8_LC_FriendsPack", "short name slug: " + a.Slug);
             var b = PackLocation.Parse("9-7-8/LC_FriendsPack/packs/weekend.json");
             Check(b.Url.EndsWith("/HEAD/packs/weekend.json"), "short name with path");
+            var b2 = PackLocation.Parse("9-7-8/LC_PackLauncher/packs/test-crew");
+            Check(b2.Url == "https://raw.githubusercontent.com/9-7-8/LC_PackLauncher/HEAD/packs/test-crew.json", "short name with path, no .json: " + b2.Url);
+            Check(b2.Slug == "9-7-8_LC_PackLauncher_test-crew", "path slug: " + b2.Slug);
+            Check(PackLocation.Parse("9-7-8/LC_PackLauncher/packs/test-crew.json").Slug == b2.Slug, "same slug with or without .json");
+            Check(PackLocation.Parse("a/b/friends.v2").Url.EndsWith("/HEAD/friends.v2.json"), "dotted name gets .json");
+            Check(PackLocation.Parse("a/b/Pack.JSON").Url.EndsWith("/HEAD/Pack.JSON"), ".json in any case kept");
+            Throws<FormatException>(() => PackLocation.Parse("a/b/packs/../x"), "dotdot in path");
             var c = PackLocation.Parse("https://raw.githubusercontent.com/9-7-8/LC_FriendsPack/main/pack.json");
             Check(c.Url.EndsWith("/main/pack.json") && c.Slug.StartsWith("9-7-8_LC_FriendsPack-"), "url slug: " + c.Slug);
             Throws<FormatException>(() => PackLocation.Parse("https://example.com/my/pack.json"), "url on another host");
@@ -319,6 +353,25 @@ mods:
             Check(Installer.MapCodeFile("BepInEx/plugins/x753-More_Suits/moresuits/a.json") == "BepInEx/plugins/x753-More_Suits/moresuits/a.json", "code BepInEx file");
             Check(Installer.MapCodeFile("winhttp.dll") == null, "code root file skipped");
             Check(GitHub.NamespaceFor("9-7-8") == "9_7_8", "github namespace");
+            GitHubReleaseTests();
+        }
+
+        static void GitHubReleaseTests()
+        {
+            var log = new Log();
+            var forks = GitHubSource.ParseRepo("9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0");
+            Check(forks.Slug == "9-7-8/LC_ModForks" && forks.Tag == "LCSoundTool_v81_Fork-v81.1.0", "fork tag form");
+            // one release (latest or a tag)
+            var one = GitHub.ParseRelease(forks, @"{""tag_name"":""LCSoundTool_v81_Fork-v81.1.0"",""assets"":[{""name"":""LCSoundTool_v81_Fork-81.1.0.zip"",""browser_download_url"":""https://github.com/x/y/releases/download/t/LCSoundTool_v81_Fork-81.1.0.zip""}]}", log);
+            Check(one.Tag == "LCSoundTool_v81_Fork-v81.1.0" && one.AssetName == "LCSoundTool_v81_Fork-81.1.0.zip", "tagged release asset");
+            // a list of releases (repo with only pre-releases): the newest that isn't a draft
+            var list = GitHub.ParseRelease(GitHubSource.ParseRepo("a/b"), @"[
+                {""tag_name"":""v0.3.0"",""draft"":true,""prerelease"":true,""assets"":[{""name"":""B-0.3.0.zip"",""browser_download_url"":""u3""}]},
+                {""tag_name"":""v0.2.0"",""draft"":false,""prerelease"":true,""assets"":[{""name"":""B-0.2.0.zip"",""browser_download_url"":""u2""}]},
+                {""tag_name"":""v0.1.0"",""draft"":false,""prerelease"":true,""assets"":[{""name"":""B-0.1.0.zip"",""browser_download_url"":""u1""}]}]", log);
+            Check(list.Tag == "v0.2.0" && list.AssetUrl == "u2", "newest non-draft pre-release: " + list.Tag);
+            Throws<InvalidDataException>(() => GitHub.ParseRelease(GitHubSource.ParseRepo("a/b"), "[]", log), "no releases at all");
+            Throws<InvalidDataException>(() => GitHub.ParseRelease(GitHubSource.ParseRepo("a/b"), @"{""tag_name"":""v1"",""assets"":[]}", log), "release without zip");
             Check(Layout.IsBlocked("BepInEx/plugins/A-B/setup.EXE") && Layout.IsBlocked("BepInEx/plugins/A-B/run.ps1") && !Layout.IsBlocked("BepInEx/plugins/A-B/B.dll"), "programs and scripts blocked");
         }
     }

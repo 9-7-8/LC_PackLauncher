@@ -202,6 +202,12 @@ namespace PackLauncher.Core
                 try
                 {
                     var r = Http.Get(url, "application/vnd.github+json", cached?.Body != null ? cached.ETag : null, gitHubApi: true);
+                    if (r.Status == HttpStatusCode.NotFound && repo.Tag == null)
+                    {
+                        // GitHub's "latest" skips pre-releases. A repo with only pre-releases: use the newest of those.
+                        r = Http.Get($"https://api.github.com/repos/{repo.Owner}/{repo.Repo}/releases?per_page=20", "application/vnd.github+json", null, gitHubApi: true);
+                        if (r.Status == HttpStatusCode.OK) r.ETag = null; // the list's ETag doesn't fit the "latest" address next time
+                    }
                     if (r.Status == HttpStatusCode.NotModified) body = cached.Body;
                     else if (r.Status == HttpStatusCode.NotFound)
                         throw new InvalidDataException(repo.Tag == null ? $"GitHub: {repo.Slug} has no releases (or the repo is private or doesn't exist)" : $"GitHub: {repo.Slug} has no release tagged {repo.Tag}");
@@ -217,7 +223,24 @@ namespace PackLauncher.Core
                     body = cached.Body;
                 }
             }
-            var rel = Json.AsObject(Json.Parse(body)) ?? throw new InvalidDataException($"GitHub sent something unexpected for {repo.Slug}");
+            return ParseRelease(repo, body, log);
+        }
+
+        /// <summary>
+        /// One release (from /releases/latest or /releases/tags/x), or a list of releases (from /releases, newest first:
+        /// the newest that isn't a draft is used). Picks the release's .zip.
+        /// </summary>
+        public static GitHubRelease ParseRelease(GitHubRepo repo, string body, Log log)
+        {
+            var parsed = Json.Parse(body);
+            var rel = Json.AsObject(parsed);
+            if (rel == null && Json.AsList(parsed) is System.Collections.IList list)
+            {
+                rel = list.Cast<object>().Select(Json.AsObject).FirstOrDefault(x => x != null && !(x.TryGetValue("draft", out var d) && d is bool b && b))
+                    ?? throw new InvalidDataException($"GitHub: {repo.Slug} has no releases (or the repo is private or doesn't exist)");
+                log.Info($"{repo.Slug} has only pre-releases; using the newest, {Json.Str(rel, "tag_name")}");
+            }
+            if (rel == null) throw new InvalidDataException($"GitHub sent something unexpected for {repo.Slug}");
             var assets = (Json.AsList(rel.TryGetValue("assets", out var a) ? a : null) ?? new object[0]).Cast<object>().Select(Json.AsObject).Where(x => x != null).ToList();
             var zips = assets.Where(x => (Json.Str(x, "name") ?? "").EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).ToList();
             var tag = Json.Str(rel, "tag_name");

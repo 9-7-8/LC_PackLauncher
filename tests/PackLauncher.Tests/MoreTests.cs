@@ -21,6 +21,51 @@ namespace PackLauncher.Tests
             NxmLinks();
             Detection();
             LiteLedger();
+            Replaces();
+        }
+
+        static WantedPackage Fake(string key, string version, bool isExplicit, params string[] deps)
+        {
+            var id = PackageId.Parse(key);
+            return new WantedPackage { Info = new VersionInfo { Namespace = id.Namespace, Name = id.Name, Version = version, Dependencies = deps.ToList() }, Explicit = isExplicit, Source = isExplicit ? "test" : "dependency" };
+        }
+
+        /// <summary>"replaces": a dependency on an original is satisfied by the pack's fork, so the original isn't installed.</summary>
+        static void Replaces()
+        {
+            var pack = PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],
+              ""replaces"":{""no00ob-LCSoundTool"":""9_7_8-LCSoundTool_v81_Fork""}}");
+            Check(pack.Replaces["NO00OB-lcsoundtool"] == "9_7_8-LCSoundTool_v81_Fork", "replaces parsed, any case");
+            Check(pack.DescribeSources().Any(l => l.Contains("Replaces no00ob-LCSoundTool with 9_7_8-LCSoundTool_v81_Fork")), "replaces shown before install");
+            Throws<FormatException>(() => PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],""replaces"":{""A-B-1.0.0"":""C-D""}}"), "replaces with a version");
+            Throws<FormatException>(() => PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],""replaces"":{""A-B"":5}}"), "replaces non-string");
+            Throws<FormatException>(() => PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],""replaces"":[""A-B""]}"), "replaces not an object");
+            Throws<FormatException>(() => PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],""replaces"":{""A-B"":""a-b""}}"), "replaces itself");
+
+            // a sound pack needs the original; the fork is in the pack: no original, and the fork stays
+            var res = new Resolution { Pack = pack };
+            foreach (var p in new[] { Fake("BepInEx-BepInExPack", "5.4.2305", true), Fake("9_7_8-LCSoundTool_v81_Fork", "81.1.0", true, "BepInEx-BepInExPack-5.4.2100"),
+                                      Fake("HoffmanTV-angry_british_bug", "1.0.0", true, "no00ob-LCSoundTool-1.5.1", "BepInEx-BepInExPack-5.4.2100") })
+                res.Packages[p.Key] = p;
+            var log = new Log();
+            Resolver.AddDependencies(res, log);
+            Check(!res.Packages.ContainsKey("no00ob-LCSoundTool"), "original not installed when replaced");
+            Check(res.Packages.ContainsKey("9_7_8-LCSoundTool_v81_Fork") && res.Packages.Count == 3, "fork kept, nothing else added");
+            Check(Resolver.Replacement(res, "no00ob-LCSoundTool") == "9_7_8-LCSoundTool_v81_Fork", "replacement found");
+            Check(Resolver.Replacement(res, "Someone-Else") == null, "no replacement for other mods");
+
+            // without the fork in the pack, the replacement doesn't apply (the original would be installed)
+            var res2 = new Resolution { Pack = pack };
+            res2.Packages["Some-Pack"] = Fake("Some-Pack", "1.0.0", true, "no00ob-LCSoundTool-1.5.1");
+            Check(Resolver.Replacement(res2, "no00ob-LCSoundTool") == null, "replacement missing from pack: not used");
+
+            // a dependency kept only through the replacement survives pruning
+            var res3 = new Resolution { Pack = pack };
+            foreach (var p in new[] { Fake("9_7_8-LCSoundTool_v81_Fork", "81.1.0", false, "Lib-Thing-1.0.0"), Fake("Lib-Thing", "1.0.0", false),
+                                      Fake("HoffmanTV-angry_british_bug", "1.0.0", true, "no00ob-LCSoundTool-1.5.1") })
+                res3.Packages[p.Key] = p;
+            Resolver.AddDependencies(res3, log);
+            Check(res3.Packages.ContainsKey("9_7_8-LCSoundTool_v81_Fork") && res3.Packages.ContainsKey("Lib-Thing"), "fork's own dependencies kept through the replacement");
         }
 
         static void SourceParsing()

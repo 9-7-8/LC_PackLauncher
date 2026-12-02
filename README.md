@@ -4,15 +4,15 @@ A small Windows mod manager for **Lethal Company**. It installs one modpack from
 (Thunderstore, GitHub releases, Nexus Mods and direct links) and starts the game with it.
 It's made to hand to friends: one `.exe`. Type the pack name, press **Install / Update**, then **Play**.
 
-Version 0.1.0 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`).
+Version 0.1.1 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`).
 
 ## For friends: how to use it
 
-1. Download `PackLauncher-0.1.0.zip`, unzip it, and put `PackLauncher.exe` anywhere (your Desktop is fine).
+1. Download `PackLauncher-0.1.1.zip` from the [releases page](https://github.com/9-7-8/LC_PackLauncher/releases), unzip it, and put `PackLauncher.exe` anywhere (your Desktop is fine).
    There's nothing to install: it uses .NET Framework 4.8, which is already part of Windows 10 and 11.
 2. The first time you start it, Windows may show **"Windows protected your PC"** (SmartScreen).
    Click **More info → Run anyway**. See [Why Windows may warn you](#why-windows-may-warn-you).
-3. Type the pack name you were given, for example `9-7-8/LC_FriendsPack`, and press **Install / Update**.
+3. Type the pack name you were given, for example `9-7-8/LC_PackLauncher/packs/all-our-mods`, and press **Install / Update**.
 4. The first time, it shows every place the pack downloads from and every mod it will install.
    Read it and press **Install** (or Cancel).
 5. Press **Play**. Steam starts Lethal Company with the pack's mods.
@@ -33,7 +33,11 @@ except when the pack's Thunderstore profile code changes (see below).
   The app only adds the mods that aren't on Thunderstore (the pack's `github`, `url` and `nexus` sources) to a profile
   of your mod manager. See [Lite mode](#lite-mode).
 
-### Nexus Mods
+### Nexus Mods: not for use yet (app not registered with Nexus Mods)
+
+The Nexus source is in the app, but no pack uses it until the app is registered with Nexus Mods (see
+[For Nexus Mods](#for-nexus-mods-pack-authors-and-maintainers)). What follows is how it will work.
+
 
 If the pack has Nexus Mods mods, the app needs **your own Nexus API key**. Get it on nexusmods.com:
 click your profile picture, then **Site preferences → API Keys → Personal API Key**. In the app, press **Nexus key...**
@@ -55,7 +59,8 @@ The Nexus source hasn't been run against the live Nexus API yet. Its tests use m
 The pack name `owner/repo` means the file `pack.json` on the default branch of
 `https://github.com/owner/repo`. You can also type:
 
-- `owner/repo/path/to/file.json` for another file in that repo,
+- `owner/repo/path/to/file` for another file in that repo: `9-7-8/LC_PackLauncher/packs/all-our-mods` reads
+  `packs/all-our-mods.json` (`.json` is added if you leave it out; version 0.1.0 needs it typed),
 - a full `https://raw.githubusercontent.com/...` URL to a pack file (other websites are refused),
 - a path to a `.json` file on your computer (handy for testing).
 
@@ -79,6 +84,8 @@ Example:
 }
 ```
 
+Our own packs are in this repo's [`packs/`](packs/) folder.
+
 (The `url` example installs an older ColliderFix than the `github` source, and both have the same name, so the later
 source, `url`, wins. A real pack wouldn't list a mod twice. The Nexus ids are placeholders.)
 
@@ -88,7 +95,7 @@ Source types:
 |---|---|---|
 | `thunderstore-code` | `code`: an r2modman / Thunderstore Mod Manager profile code ("Export profile as code") | Every turned-on mod of that profile at its exact version, plus its settings files (`config/…`). The code is only downloaded, never created. Codes expire after a while: when you make a new one, put it in the pack. |
 | `thunderstore` | `mods`: `Author-Mod-1.2.3` (that version) or `Author-Mod` (always the latest) | Those mods from thunderstore.io. |
-| `github` | `repos`: `owner/repo` (latest release) or `owner/repo@tag` (that release) | The `.zip` attached to the release. It must be a Thunderstore-format zip (`manifest.json` at the root, plugins in `BepInEx/plugins/…` or at the root). The dependencies in its `manifest.json` come from Thunderstore. The mod is named `<owner>-<name>`, with `-` in the owner turned into `_`. So `9-7-8` gives `9_7_8-ColliderFix`, the same name as on Thunderstore. |
+| `github` | `repos`: `owner/repo` (latest release) or `owner/repo@tag` (that release) | The `.zip` attached to the release. "Latest" is GitHub's latest full release; if a repo only has pre-releases, the newest pre-release. When one repo holds several mods' releases (like LC_ModForks), use the tag form: each tag has its own zip. It must be a Thunderstore-format zip (`manifest.json` at the root, plugins in `BepInEx/plugins/…` or at the root). The dependencies in its `manifest.json` come from Thunderstore. The mod is named `<owner>-<name>`, with `-` in the owner turned into `_`. So `9-7-8` gives `9_7_8-ColliderFix`, the same name as on Thunderstore. |
 | `url` | `mods`: objects with `url` (https, ending in `.zip` or `.dll`), `name` (`Author-Mod`), `version`, and optionally `sha256` | A direct download. With `sha256`, a file that doesn't match is refused. A Thunderstore-format zip gets its dependencies from Thunderstore. A plain BepInEx plugin zip is laid out as below. A `.dll` goes into `BepInEx/plugins/<name>/`. |
 | `nexus` | `mods`: objects with `id` (the number in the mod's nexusmods.com/lethalcompany address) and optionally `file` (a file id; default: the newest file in the mod's MAIN files) | The file from Nexus Mods, through the official API. It must be a `.zip` or `.dll`; `.7z` and `.rar` are refused with a message. The mod is named `Nexus-<id>`. |
 
@@ -103,6 +110,16 @@ Rules:
 - **Later sources win**: if the same mod is in two sources, the later one is used
   (for example, a GitHub release listed after a profile code replaces that mod's Thunderstore version).
 - A mod turned off in a profile code is not installed.
+- **Replacements**: a pack can say that one of its mods stands in for another, for forks that keep the original's plugin ID:
+
+  ```json
+  "replaces": { "no00ob-LCSoundTool": "9_7_8-LCSoundTool_v81_Fork" }
+  ```
+
+  Then a mod that depends on `no00ob-LCSoundTool` gets the fork, and the original isn't installed. This only applies
+  while the fork is in the pack; otherwise the original is installed as usual (with a warning). The replacements are
+  shown with the sources before the first install. Version 0.1.0 ignores this field and installs both (the fork's
+  higher version still wins in BepInEx).
 - An unknown `type` stops with "this version doesn't know it". That way new kinds of source can be added later
   without older copies doing something wrong. In the code, each source is a class implementing `ISource`, registered
   by its `type` in `PackParser.Types`.
@@ -181,7 +198,7 @@ Does:
   - for `url` mods: the host written in the pack for that mod
 
   Every redirect is checked against the same list. The app identifies itself as
-  `PackLauncher/0.1.0 (Lethal Company modpack installer)`; to Nexus it also sends the `Application-Name` and
+  `PackLauncher/<version> (Lethal Company modpack installer)`; to Nexus it also sends the `Application-Name` and
   `Application-Version` headers Nexus asks for.
 - Downloads only what the pack lists, plus their Thunderstore dependencies, and only `.zip` and `.dll` files.
 - Writes only:
@@ -259,7 +276,8 @@ Tests (a separate console tool; none of it goes into the exe):
 ```
 dotnet build tests/PackLauncher.Tests/PackLauncher.Tests.csproj
 T=tests/PackLauncher.Tests/bin/Debug/net48/PackLauncher.Tests.exe
-$T unit                                   # parsers, YAML, zip safety, layouts, Nexus (mocked), nxm links, Lite ledger
+$T unit                                   # parsers, YAML, zip safety, layouts, releases, replacements, Nexus (mocked), nxm links, Lite ledger
+$T check packs/*.json                     # dry run: resolves every mod to an exact version, installs nothing
 $T install tests/test-pack.json           # a real install, then checks it is up to date
 $T install tests/test-pack-url.json       # the url source, checked by SHA-256
 $T code <profile code>                    # downloads and reads a profile code

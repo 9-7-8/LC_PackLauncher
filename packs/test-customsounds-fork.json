@@ -1,0 +1,25 @@
+{
+  "name": "Test: CustomSounds v81 Fork",
+  "description": "Two-player test session for CustomSounds v81 Fork: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "Juustiiin-DIO_Thumper-1.1.0",
+        "SkrimpGang-AAAAAGHH-1.0.1"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0",
+        "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.1.0"
+      ]
+    }
+  ],
+  "replaces": {
+    "no00ob-LCSoundTool": "9_7_8-LCSoundTool_v81_Fork",
+    "Clementinise-CustomSounds": "9_7_8-CustomSounds_v81_Fork"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Test: LazyMoons",
+  "description": "Two-player test session for LazyMoons: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "Evaisa-FixPluginTypesSerialization-1.1.4",
+        "IAmBatby-LethalLevelLoader-1.7.13",
+        "LethalMatt-Bozoros-3.0.2",
+        "atapono02-Xenos-1.2.1",
+        "AudioKnight-StarlancerAIFix-3.13.2",
+        "ButteryStancakes-BarberFixes-1.3.1",
+        "Evaisa-HookGenPatcher-0.0.5",
+        "Evaisa-LethalLib-1.2.0",
+        "Hamunii-AutoHookGenPatcher-1.0.9",
+        "Hamunii-DetourContext_Dispose_Fix-1.0.5",
+        "Hardy-LCMaxSoundsFix-1.2.0",
+        "mattymatty-MonkeyInjectionLibrary-1.0.2",
+        "MaxWasUnavailable-LethalModDataLib-1.2.2",
+        "MonoDetour-MonoDetour-0.6.3",
+        "MonoDetour-MonoDetour_BepInEx_5-0.6.3",
+        "pacoito-itolib-0.10.0",
+        "ScienceBird-Universal_Radar-1.2.4",
+        "TeamXiaolan-DawnLib-0.9.27",
+        "v0xx-TerraMesh-1.2.0",
+        "WhiteSpike-Moon_Day_Speed_Multiplier_Patcher-1.0.1",
+        "Zaggy1024-PathfindingLib-2.4.1"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_LazyMoons@v0.1.0"
+      ]
+    }
+  ]
+}

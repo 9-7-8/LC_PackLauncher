@@ -48,7 +48,7 @@ namespace PackLauncher.Core
                 Log.Info($"Reading {Location.Url}");
                 var r = Http.Get(Location.Url);
                 if (r.Status == System.Net.HttpStatusCode.NotFound)
-                    throw new FileNotFoundException($"No pack file at {Location.Url}. Check the pack name (owner/repo), and that the repo is public and has pack.json.");
+                    throw new FileNotFoundException($"No pack file at {Location.Url}. Check the pack name (owner/repo, or owner/repo/path/to/pack), and that the repo is public and has that file.");
                 if (r.Status != System.Net.HttpStatusCode.OK) throw new IOException($"Could not read the pack file: {(int)r.Status} {r.Status} from {Location.Url}");
                 json = r.Body;
             }

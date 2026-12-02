@@ -1,6 +1,6 @@
 {
   "name": "All our mods",
-  "description": "Every 9-7-8 Lethal Company mod and fork together, at their newest GitHub releases, with every Thunderstore dependency pinned. For two-player testing.",
+  "description": "Every 9-7-8 Lethal Company mod and fork together, at their newest GitHub releases, plus one popular mod that needs each fork's original, with every Thunderstore dependency pinned. For two-player testing.",
   "sources": [
     {
       "type": "thunderstore",
@@ -19,7 +19,15 @@
         "IntegrityChaos-GraphicsAPI-1.0.0",
         "IntegrityChaos-Diversity-3.1.0",
         "notnotnotswipez-MoreCompany-1.14.0",
-        "AinaVT-LethalConfig-1.4.6"
+        "AinaVT-LethalConfig-1.4.6",
+        "Hardy-LCMaxSoundsFix-1.2.0",
+        "ButteryStancakes-EnemySoundFixes-1.5.10",
+        "LethalResonance-LETHALRESONANCE-4.7.8",
+        "HoffmanTV-angry_british_bug-1.6.0",
+        "Crazybloglog-Horrifying_Bracken-2.0.0",
+        "ViViKo-AllTheScrap-1.0.1",
+        "MoonriseProject-Springfield-1.0.2",
+        "goblinfiend-PlushiesPlus-3.6.0"
       ]
     },
     {
@@ -36,8 +44,17 @@
         "9-7-8/LC_ModForks@loaforcsSoundAPI_LethalCompany_v81_Fork-v81.1.0",
         "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0",
         "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.1.0",
-        "9-7-8/LC_ModForks@Diversity_v81_Patch-v81.1.0"
+        "9-7-8/LC_ModForks@Diversity_v81_Patch-v81.1.0",
+        "9-7-8/LC_ModForks@LethalExpansion_v81_Fork-v81.0.0",
+        "9-7-8/LC_ModForks@LethalExpansionCore_v81_Fork-v81.0.0"
       ]
     }
-  ]
+  ],
+  "replaces": {
+    "loaforc-loaforcsSoundAPI_LethalCompany": "9_7_8-loaforcsSoundAPI_LethalCompany_v81_Fork",
+    "no00ob-LCSoundTool": "9_7_8-LCSoundTool_v81_Fork",
+    "Clementinise-CustomSounds": "9_7_8-CustomSounds_v81_Fork",
+    "HolographicWings-LethalExpansion": "9_7_8-LethalExpansion_v81_Fork",
+    "jockie-LethalExpansionCore": "9_7_8-LethalExpansionCore_v81_Fork"
+  }
 }

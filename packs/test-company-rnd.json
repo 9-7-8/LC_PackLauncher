@@ -1,0 +1,23 @@
+{
+  "name": "Test: Company R&D",
+  "description": "Two-player test session for Company R&D: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "Evaisa-HookGenPatcher-0.0.5",
+        "MonoDetour-MonoDetour-0.7.1900",
+        "MonoDetour-MonoDetour_BepInEx_5-0.7.1900",
+        "Evaisa-LethalLib-1.2.0",
+        "notnotnotswipez-MoreCompany-1.14.0"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/company-rnd@v0.5.4"
+      ]
+    }
+  ]
+}

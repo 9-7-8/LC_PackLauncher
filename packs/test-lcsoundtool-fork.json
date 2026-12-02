@@ -1,0 +1,22 @@
+{
+  "name": "Test: LCSoundTool v81 Fork",
+  "description": "Two-player test session for LCSoundTool v81 Fork: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "AriDev-JesterFree-2.0.0"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0"
+      ]
+    }
+  ],
+  "replaces": {
+    "no00ob-LCSoundTool": "9_7_8-LCSoundTool_v81_Fork"
+  }
+}

@@ -37,6 +37,8 @@ namespace PackLauncher.Core
         public List<(string Code, string ZipPath)> ProfileCodes = new List<(string, string)>();
         /// <summary>Lite mode: Thunderstore dependencies the user's own mod manager must install.</summary>
         public List<string> Missing = new List<string>();
+        /// <summary>Replacements already warned about (each is said once).</summary>
+        public HashSet<string> WarnedReplacements = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -75,23 +77,33 @@ namespace PackLauncher.Core
             return result.ToList();
         }
 
-        static IEnumerable<PackageId> Deps(WantedPackage p, Log log)
+        static IEnumerable<PackageId> Deps(Resolution res, WantedPackage p, Log log)
         {
             foreach (var dep in p.Info.Dependencies)
             {
                 if (!PackageId.TryParse(dep, out var id, out _) || id.Version == null) { log.Warn($"{p.Key}: ignoring odd dependency \"{dep}\""); continue; }
+                if (Replacement(res, id.Key, log) != null) continue; // the pack's replacement stands in for it
                 yield return id;
             }
         }
 
-        static void AddDependencies(Resolution res, Log log)
+        /// <summary>The pack's replacement for an original, if the pack has one and it is in the pack; otherwise null.</summary>
+        public static string Replacement(Resolution res, string key, Log log = null)
+        {
+            if (res.Pack == null || !res.Pack.Replaces.TryGetValue(key, out var to)) return null;
+            if (res.Packages.ContainsKey(to)) return to;
+            if (log != null && res.WarnedReplacements.Add(key)) log.Warn($"The pack says {to} replaces {key}, but {to} isn't in the pack; installing {key} instead.");
+            return null;
+        }
+
+        public static void AddDependencies(Resolution res, Log log)
         {
             for (int round = 0; round < 50; round++)
             {
                 // the highest version each not-listed package is asked for
                 var need = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var p in res.Packages.Values)
-                    foreach (var id in Deps(p, log))
+                    foreach (var id in Deps(res, p, log))
                     {
                         if (res.Packages.TryGetValue(id.Key, out var have) && (have.Explicit || Versions.Compare(have.Version, id.Version) >= 0)) continue;
                         if (!need.TryGetValue(id.Key, out var v) || Versions.Compare(id.Version, v) > 0) need[id.Key] = id.Version;
@@ -108,7 +120,7 @@ namespace PackLauncher.Core
         {
             var need = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in res.Packages.Values)
-                foreach (var id in Deps(p, log))
+                foreach (var id in Deps(res, p, log))
                     if (!res.Packages.ContainsKey(id.Key) && (!need.TryGetValue(id.Key, out var v) || Versions.Compare(id.Version, v) > 0)) need[id.Key] = id.Version;
             foreach (var kv in need.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
                 if (!LiteProfiles.Has(profile, kv.Key))
@@ -126,7 +138,7 @@ namespace PackLauncher.Core
                 var p = stack.Pop();
                 if (!keep.Add(p.Key)) continue;
                 foreach (var dep in p.Info.Dependencies)
-                    if (PackageId.TryParse(dep, out var id, out _) && res.Packages.TryGetValue(id.Key, out var d)) stack.Push(d);
+                    if (PackageId.TryParse(dep, out var id, out _) && res.Packages.TryGetValue(Replacement(res, id.Key) ?? id.Key, out var d)) stack.Push(d);
             }
             foreach (var k in res.Packages.Keys.Where(k => !keep.Contains(k)).ToList()) res.Packages.Remove(k);
         }

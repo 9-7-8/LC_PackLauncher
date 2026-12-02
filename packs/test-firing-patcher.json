@@ -1,0 +1,26 @@
+{
+  "name": "Test: Firing & Team Wipe Patcher",
+  "description": "Two-player test session for Firing & Team Wipe Patcher: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "Rune580-LethalCompany_InputUtils-0.7.14",
+        "Evaisa-FixPluginTypesSerialization-1.1.4",
+        "Sigurd-CSync-5.0.1",
+        "WhiteSpike-Interactive_Terminal_API-1.3.3",
+        "RaspberryProgramming-NoDeathDespawn-1.0.0",
+        "Mom_Llama-Lethal_Company_Enhancer-1.0.4",
+        "ButteryStancakes-KeepUnlocks-1.0.5",
+        "ShaosilGaming-GeneralImprovements-1.5.5"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_FiringAndTeamWipePatcher@v0.1.1"
+      ]
+    }
+  ]
+}
