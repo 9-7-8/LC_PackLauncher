@@ -1,0 +1,21 @@
+{
+  "name": "Test Pack",
+  "description": "Used by the test tool: three small Thunderstore mods plus two GitHub releases.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "Evaisa-LethalLib-1.2.0",
+        "AinaVT-LethalConfig",
+        "Rune580-LethalCompany_InputUtils"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_ColliderFix",
+        "9-7-8/LC_CrewExpendable@v0.1.2"
+      ]
+    }
+  ]
+}

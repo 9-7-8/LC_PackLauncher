@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- To rename the app: change AssemblyName and Product here, and the constants in AppInfo.cs. -->
+    <AssemblyName>PackLauncher</AssemblyName>
+    <Product>Pack Launcher</Product>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright (C) 2026 9-7-8. GPL-3.0-or-later.</Copyright>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PackLauncher</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Deterministic>true</Deterministic>
+    <!-- No build-machine paths inside the exe. -->
+    <PathMap>$(MSBuildProjectDirectory)=src</PathMap>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- All part of .NET Framework 4.8 itself: nothing to ship next to the exe. -->
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+</Project>
