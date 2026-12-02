@@ -40,6 +40,7 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 
   <!-- Antivirus programs distrust exes without an icon or version details: refuse to build without them. -->

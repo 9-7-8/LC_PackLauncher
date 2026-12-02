@@ -1,0 +1,6 @@
+{"files":[
+ {"id":[5001,4235],"uid":1,"file_id":5001,"name":"Better Thing","version":"1.0.0","category_id":4,"category_name":"OLD_VERSION","is_primary":false,"size":10,"file_name":"BetterThing-123-1-0-0.zip","uploaded_timestamp":1690000000,"mod_version":"1.0.0","size_kb":10},
+ {"id":[5002,4235],"uid":2,"file_id":5002,"name":"Better Thing (old main)","version":"1.1.0","category_id":1,"category_name":"MAIN","is_primary":false,"size":10,"file_name":"BetterThing-123-1-1-0.zip","uploaded_timestamp":1695000000,"mod_version":"1.1.0","size_kb":10},
+ {"id":[5003,4235],"uid":3,"file_id":5003,"name":"Better Thing","version":"1.2.0","category_id":1,"category_name":"MAIN","is_primary":true,"size":10,"file_name":"BetterThing-123-1-2-0.zip","uploaded_timestamp":1700000000,"mod_version":"1.2.0","size_kb":10},
+ {"id":[5004,4235],"uid":4,"file_id":5004,"name":"Optional extra","version":"1.2.1","category_id":3,"category_name":"OPTIONAL","is_primary":false,"size":10,"file_name":"Extra-123-1-2-1.zip","uploaded_timestamp":1710000000,"mod_version":"1.2.1","size_kb":10}
+],"file_updates":[{"old_file_id":5002,"new_file_id":5003,"old_file_name":"BetterThing-123-1-1-0.zip","new_file_name":"BetterThing-123-1-2-0.zip","uploaded_timestamp":1700000000}]}

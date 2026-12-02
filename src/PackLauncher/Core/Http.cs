@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -49,25 +50,34 @@ namespace PackLauncher.Core
             "raw.githubusercontent.com",            // the pack file itself (owner/repo/pack.json)
         };
 
-        public static bool IsAllowed(Uri u) =>
-            u.Scheme == Uri.UriSchemeHttps && AllowedHosts.Any(h => u.Host.Equals(h, StringComparison.OrdinalIgnoreCase));
+        /// <summary>
+        /// https only, and the host is in AllowedHosts or in extraHosts: the extra hosts a source adds for itself
+        /// (Nexus Mods' API and download servers, or the host of a direct link written in the pack).
+        /// An extra entry starting with "." matches that domain's subdomains (".nexus-cdn.com").
+        /// </summary>
+        public static bool IsAllowed(Uri u, string[] extraHosts = null) =>
+            u.Scheme == Uri.UriSchemeHttps && u.IsDefaultPort && AllowedHosts.Concat(extraHosts ?? new string[0]).Any(h =>
+                h.StartsWith(".") ? u.Host.EndsWith(h, StringComparison.OrdinalIgnoreCase) && u.Host.Length > h.Length
+                                  : u.Host.Equals(h, StringComparison.OrdinalIgnoreCase));
 
-        public static void CheckHost(Uri u)
+        public static void CheckHost(Uri u, string[] extraHosts = null)
         {
-            if (!IsAllowed(u))
-                throw new InvalidOperationException($"Refusing to connect to {u.Scheme}://{u.Host}: {AppInfo.Name} only uses https to Thunderstore and GitHub.");
+            if (!IsAllowed(u, extraHosts))
+                throw new InvalidOperationException($"Refusing to connect to {u.Scheme}://{u.Authority}: {AppInfo.Name} only uses https to Thunderstore, GitHub and the sites the pack lists.");
         }
 
-        /// <summary>Sends a GET, following up to 5 redirects, each checked against AllowedHosts. Caller disposes.</summary>
-        static HttpResponseMessage Send(string url, string accept, string etag, HttpCompletionOption option)
+        /// <summary>Sends a GET, following up to 5 redirects, each checked against the allowed hosts. Caller disposes.</summary>
+        static HttpResponseMessage Send(string url, string accept, string etag, HttpCompletionOption option, IDictionary<string, string> headers, string[] extraHosts)
         {
             var uri = new Uri(url);
             for (int hop = 0; hop < 6; hop++)
             {
-                CheckHost(uri);
+                CheckHost(uri, extraHosts);
                 var req = new HttpRequestMessage(HttpMethod.Get, uri);
                 if (accept != null) req.Headers.Accept.ParseAdd(accept);
                 if (etag != null && hop == 0) req.Headers.TryAddWithoutValidation("If-None-Match", etag);
+                // headers (like an API key) go only to the first host, never along a redirect
+                if (headers != null && hop == 0) foreach (var h in headers) req.Headers.TryAddWithoutValidation(h.Key, h.Value);
                 var resp = Client.SendAsync(req, option).GetAwaiter().GetResult();
                 int code = (int)resp.StatusCode;
                 if (code >= 300 && code < 400 && code != 304 && resp.Headers.Location != null)
@@ -83,7 +93,7 @@ namespace PackLauncher.Core
         }
 
         /// <summary>GET with retries for 429/5xx and network errors.</summary>
-        public static HttpResult Get(string url, string accept = null, string etag = null, bool gitHubApi = false)
+        public static HttpResult Get(string url, string accept = null, string etag = null, bool gitHubApi = false, IDictionary<string, string> headers = null, string[] extraHosts = null)
         {
             Exception last = null;
             for (int attempt = 0; attempt < 4; attempt++)
@@ -91,7 +101,7 @@ namespace PackLauncher.Core
                 if (attempt > 0) Thread.Sleep(1500 * attempt * attempt);
                 try
                 {
-                    using (var resp = Send(url, accept, etag, HttpCompletionOption.ResponseContentRead))
+                    using (var resp = Send(url, accept, etag, HttpCompletionOption.ResponseContentRead, headers, extraHosts))
                     {
                         if (gitHubApi && (resp.StatusCode == HttpStatusCode.Forbidden || (int)resp.StatusCode == 429)
                             && resp.Headers.TryGetValues("X-RateLimit-Remaining", out var rem) && rem.FirstOrDefault() == "0")
@@ -104,21 +114,28 @@ namespace PackLauncher.Core
                         if (resp.StatusCode == HttpStatusCode.NotModified)
                             return new HttpResult { Status = resp.StatusCode, ETag = etag };
                         if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500)
-                        { last = new HttpRequestException($"{(int)resp.StatusCode} {resp.ReasonPhrase} from {url}"); continue; }
+                        { last = new HttpRequestException($"{(int)resp.StatusCode} {resp.ReasonPhrase} from {Safe(url)}"); continue; }
                         var body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                         return new HttpResult { Status = resp.StatusCode, Body = body, ETag = resp.IsSuccessStatusCode ? resp.Headers.ETag?.ToString() : null };
                     }
                 }
                 catch (HttpRequestException e) { last = e; }
-                catch (System.Threading.Tasks.TaskCanceledException e) { last = new TimeoutException("Timed out: " + url, e); }
+                catch (System.Threading.Tasks.TaskCanceledException e) { last = new TimeoutException("Timed out: " + Safe(url), e); }
             }
-            throw new IOException($"Could not reach {url}: {last?.Message}", last);
+            throw new IOException($"Could not reach {Safe(url)}: {last?.Message}", last);
         }
 
-        /// <summary>Downloads a zip to a file (written to .part first, then moved).</summary>
-        public static void Download(string url, string destFile)
+        /// <summary>Only zips and DLLs are ever downloaded.</summary>
+        public static bool IsDownloadable(string fileName) =>
+            fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A URL without its query string, for logs and messages (queries can hold download keys).</summary>
+        public static string Safe(string url) { int q = url.IndexOf('?'); return q < 0 ? url : url.Substring(0, q) + "?..."; }
+
+        /// <summary>Downloads a zip or DLL to a file (written to .part first, then moved).</summary>
+        public static void Download(string url, string destFile, string[] extraHosts = null)
         {
-            if (!destFile.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Only .zip files are downloaded");
+            if (!IsDownloadable(destFile)) throw new InvalidOperationException("Only .zip and .dll files are downloaded");
             Directory.CreateDirectory(Path.GetDirectoryName(destFile));
             var part = destFile + ".part";
             Exception last = null;
@@ -127,10 +144,10 @@ namespace PackLauncher.Core
                 if (attempt > 0) Thread.Sleep(1500 * attempt * attempt);
                 try
                 {
-                    using (var resp = Send(url, null, null, HttpCompletionOption.ResponseHeadersRead))
+                    using (var resp = Send(url, null, null, HttpCompletionOption.ResponseHeadersRead, null, extraHosts))
                     {
-                        if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500) { last = new HttpRequestException($"{(int)resp.StatusCode} from {url}"); continue; }
-                        if (!resp.IsSuccessStatusCode) throw new IOException($"{(int)resp.StatusCode} {resp.ReasonPhrase} downloading {url}");
+                        if ((int)resp.StatusCode == 429 || (int)resp.StatusCode >= 500) { last = new HttpRequestException($"{(int)resp.StatusCode} from {Safe(url)}"); continue; }
+                        if (!resp.IsSuccessStatusCode) throw new IOException($"{(int)resp.StatusCode} {resp.ReasonPhrase} downloading {Safe(url)}");
                         using (var s = resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
                         using (var f = File.Create(part)) s.CopyTo(f);
                     }
@@ -139,10 +156,10 @@ namespace PackLauncher.Core
                     return;
                 }
                 catch (HttpRequestException e) { last = e; }
-                catch (System.Threading.Tasks.TaskCanceledException e) { last = new TimeoutException("Timed out: " + url, e); }
+                catch (System.Threading.Tasks.TaskCanceledException e) { last = new TimeoutException("Timed out: " + Safe(url), e); }
             }
             try { File.Delete(part); } catch (IOException) { }
-            throw new IOException($"Could not download {url}: {last?.Message}", last);
+            throw new IOException($"Could not download {Safe(url)}: {last?.Message}", last);
         }
     }
 }

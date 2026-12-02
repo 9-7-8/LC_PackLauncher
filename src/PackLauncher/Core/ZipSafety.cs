@@ -34,6 +34,17 @@ namespace PackLauncher.Core
             return string.Join("/", parts);
         }
 
+        /// <summary>A plain file name safe to use in the cache (no folders, no odd characters).</summary>
+        public static string SafeFileName(string name)
+        {
+            var n = Path.GetFileName((name ?? "").Replace('\\', '/').Split('/').Last());
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in n) sb.Append(Bad.Contains(c) || c == ':' ? '_' : c);
+            var r = sb.ToString().Trim(' ', '.');
+            if (r.Length == 0) r = "download.zip";
+            return r.Length > 120 ? r.Substring(r.Length - 120) : r;
+        }
+
         /// <summary>Joins root and a relative path and checks the result is still inside root.</summary>
         public static string Inside(string root, string relative)
         {
@@ -117,6 +128,33 @@ namespace PackLauncher.Core
             Kinds.Any(k => k.Equals(s, StringComparison.OrdinalIgnoreCase)) || (includeConfig && s.Equals("config", StringComparison.OrdinalIgnoreCase));
 
         static string Plugin(string key, IEnumerable<string> parts) => $"BepInEx/plugins/{key}/" + string.Join("/", parts);
+
+        /// <summary>
+        /// Works out how a zip is laid out, for zips that are not known to be Thunderstore-format (direct links, Nexus).
+        /// Recognised: manifest.json at the root, a BepInEx/ folder, plugins/ or patchers/ at the root, or DLLs at the root;
+        /// also all of those inside one wrapping folder. Returns the wrapping folder to strip ("" or "Folder/").
+        /// Anything else throws, listing what the zip holds, rather than guessing.
+        /// </summary>
+        public static string Detect(List<string> rels, out bool hasBepInEx)
+        {
+            string prefix = "";
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var inner = rels.Where(r => r.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(r => r.Substring(prefix.Length)).ToList();
+                var rootFiles = inner.Where(r => !r.Contains("/")).ToList();
+                var rootDirs = inner.Where(r => r.Contains("/")).Select(r => r.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (rootFiles.Any(f => f.Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase) || f.Equals("doorstop_config.ini", StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException("This zip contains BepInEx itself (winhttp.dll / doorstop_config.ini), not a mod. It can't be installed as a mod.");
+                hasBepInEx = rootDirs.Any(d => d.Equals("BepInEx", StringComparison.OrdinalIgnoreCase));
+                bool known = rootFiles.Any(f => f.Equals("manifest.json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    || hasBepInEx || rootDirs.Any(d => d.Equals("plugins", StringComparison.OrdinalIgnoreCase) || d.Equals("patchers", StringComparison.OrdinalIgnoreCase));
+                if (known) return prefix;
+                if (pass == 0 && rootFiles.Count == 0 && rootDirs.Count == 1) { prefix = rootDirs[0] + "/"; continue; }
+                break;
+            }
+            var top = rels.Select(r => r.Split('/')[0] + (r.Contains("/") ? "/" : "")).Distinct().Take(12);
+            throw new InvalidDataException("Don't know how to install this zip (no manifest.json, BepInEx folder, plugins folder or DLL at its top). It holds: " + string.Join(", ", top));
+        }
 
         public static bool HasBepInExFolder(IEnumerable<string> rels) =>
             rels.Any(r => r.Split('/').Length > 1 && r.Split('/')[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase));

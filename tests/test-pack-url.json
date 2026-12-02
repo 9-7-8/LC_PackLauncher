@@ -1,0 +1,17 @@
+{
+  "name": "Test Pack (direct links)",
+  "description": "Used by the test tool: the url source with a public GitHub release file, checked by its SHA-256.",
+  "sources": [
+    {
+      "type": "url",
+      "mods": [
+        {
+          "url": "https://github.com/9-7-8/LC_ColliderFix/releases/download/v0.1.0/ColliderFix-0.1.0.zip",
+          "name": "9_7_8-ColliderFix",
+          "version": "0.1.0",
+          "sha256": "36b5343659a88bdfd94a95dd0901a2b4b21f0a6d983e59f19bb5d2f870098d61"
+        }
+      ]
+    }
+  ]
+}

@@ -12,20 +12,35 @@ namespace PackLauncher.Core
         public Pack Pack { get; private set; }
         public Resolution Resolution { get; private set; }
         public Plan Plan { get; private set; }
-        public string ProfileDir { get; private set; }
+        public Target Target { get; private set; }
+        public string ProfileDir => Target?.ProfileDir;
         public Log Log { get; }
+        /// <summary>Makes the Nexus client; the window asks for the key here. Default: the saved key.</summary>
+        public Func<NexusClient> NexusFactory = () => new NexusClient(NexusKeyStore.Load());
+        NexusClient nexus;
 
         public Session(Log log) { Log = log; }
 
         public static string ProfileDirFor(PackLocation loc) => Path.Combine(AppInfo.ProfilesDir, loc.Slug);
 
-        /// <summary>Reads the pack, resolves every package to an exact version, and compares with what is installed.</summary>
-        public void Check(string input)
+        public NexusClient Nexus => nexus ?? (nexus = NexusFactory());
+
+        /// <summary>
+        /// Reads the pack, resolves every package to an exact version, and compares with what is installed.
+        /// liteProfile: a mod manager's profile folder (Lite mode), or null for the app's own profile (Full mode).
+        /// </summary>
+        public void Check(string input, string liteProfile = null)
         {
             Location = PackLocation.Parse(input);
-            ProfileDir = ProfileDirFor(Location);
-            Log.SetFile(ProfileDir + ".log");
-            Log.Info($"{AppInfo.Name} {AppInfo.Version}: checking pack {Location.Input}");
+            Target = liteProfile == null
+                ? new Target { ProfileDir = ProfileDirFor(Location), Lite = false }
+                : new Target { ProfileDir = Path.GetFullPath(liteProfile), Lite = true };
+            Log.SetFile(Target.Lite
+                ? Path.Combine(AppInfo.DataDir, "lite-logs", PackLocation.Sanitize(Path.GetFileName(Target.ProfileDir)) + ".log")
+                : Target.ProfileDir + ".log");
+            Log.Info($"{AppInfo.Name} {AppInfo.Version}: checking pack {Location.Input}" + (Target.Lite ? $" (Lite mode, into {Target.ProfileDir})" : ""));
+            if (Target.Lite && !LiteProfiles.LooksLikeProfile(Target.ProfileDir))
+                throw new DirectoryNotFoundException("That folder is not a BepInEx profile (no BepInEx\\plugins or BepInEx\\core).");
             string json;
             if (Location.LocalPath != null) { Log.Info($"Reading {Location.LocalPath}"); json = File.ReadAllText(Location.LocalPath); }
             else
@@ -39,27 +54,57 @@ namespace PackLauncher.Core
             }
             Pack = PackParser.Parse(json);
             Log.Info($"Pack \"{Pack.Name ?? Location.Slug}\": {Pack.Sources.Count} sources");
-            Resolution = Resolver.Resolve(Pack, Log);
-            var state = ProfileState.Load(ProfileDir);
+            Resolution = Resolver.Resolve(Pack, Log, () => Nexus, Target.Lite ? Target.ProfileDir : null);
+            var state = ProfileState.Load(Target.StateFile);
+            if (Target.Lite && state.PackInput != null && state.PackInput != Location.Input)
+                Log.Warn($"This profile was set up for pack {state.PackInput}; switching it to {Location.Input} replaces those mods.");
             Plan = Installer.MakePlan(Resolution, state);
             Log.Info($"{Resolution.Packages.Count} packages in the pack; {Plan.Changes.Count} changes");
             foreach (var c in Plan.Changes) Log.Info("  " + c);
         }
 
-        public void Apply() => Installer.Apply(Resolution, Plan, ProfileDir, Location, Log);
+        /// <summary>Nexus mods that must be downloaded by hand (free accounts) before Apply.</summary>
+        public List<WantedPackage> PendingNexusDownloads() =>
+            Plan.Changes.Where(c => c.Kind == ChangeKind.Add || c.Kind == ChangeKind.Update)
+                .Select(c => Resolution.Packages[c.Key]).Where(p => p.NeedsManualDownload && !File.Exists(NexusClient.CachePath(p.NexusModId, p.NexusFile))).ToList();
 
-        public string Play() => Launcher.Launch(ProfileDir, Log);
+        /// <summary>Uses an nxm:// link from the website to download one pending Nexus file. Returns the package, or null if the link isn't for this pack.</summary>
+        public WantedPackage DownloadFromLink(NxmLink link)
+        {
+            var p = Resolution?.Packages.Values.FirstOrDefault(x => x.NexusFile != null && x.NexusModId == link.ModId && x.NexusFile.FileId == link.FileId);
+            if (p == null) { Log.Warn($"Ignored a Nexus link for mod {link.ModId} file {link.FileId}: it isn't the file this pack asks for."); return null; }
+            if (link.Expired(DateTime.UtcNow)) throw new InvalidOperationException($"The Nexus link for {p.DisplayName} has expired. Click Mod Manager Download again.");
+            var uri = Nexus.DownloadUri(link.ModId, link.FileId, link);
+            Http.Download(uri, NexusClient.CachePath(p.NexusModId, p.NexusFile), NexusClient.DownloadHosts);
+            Log.Info($"Downloaded {p.NexusFile.FileName} for {p.DisplayName} from Nexus Mods");
+            return p;
+        }
+
+        public void Apply() => Installer.Apply(Resolution, Plan, Target, Location, Log);
+
+        public string Play()
+        {
+            if (Target.Lite) throw new InvalidOperationException("In Lite mode, start the game from your own mod manager.");
+            return Launcher.Launch(ProfileDir, Log);
+        }
 
         /// <summary>The text shown before installing: every source (first time, or when sources changed) and every change.</summary>
         public string ConfirmText()
         {
             var lines = new List<string>();
+            if (Target.Lite) { lines.Add($"Lite mode: adding mods to {Target.ProfileDir}"); lines.Add(""); }
             if (Plan.SourcesNeedApproval)
             {
-                lines.Add($"This pack downloads from these sources (and their dependencies from thunderstore.io):");
+                lines.Add("This pack downloads from these sources (and their dependencies from thunderstore.io):");
                 lines.AddRange(Pack.DescribeSources().Select(s => "  " + s));
                 lines.Add("");
-                lines.Add($"Mods are DLLs that run inside the game. Only install packs from people you trust.");
+                lines.Add("Mods are DLLs that run inside the game. Only install packs from people you trust.");
+                lines.Add("");
+            }
+            if (Resolution.Missing.Count > 0)
+            {
+                lines.Add("Install these in your mod manager too (mods in this pack need them):");
+                lines.AddRange(Resolution.Missing.Select(m => "  " + m));
                 lines.Add("");
             }
             if (Plan.Changes.Count == 0) lines.Add("Nothing to change.");
@@ -72,10 +117,12 @@ namespace PackLauncher.Core
         }
     }
 
-    /// <summary>Remembers the last pack typed in, so the app can check it on start.</summary>
+    /// <summary>Remembers the last pack and mode, so the app can check it on start.</summary>
     public sealed class Settings
     {
         public string LastPack { get; set; }
+        public bool Lite { get; set; }
+        public string LiteProfile { get; set; }
 
         public static Settings Load()
         {

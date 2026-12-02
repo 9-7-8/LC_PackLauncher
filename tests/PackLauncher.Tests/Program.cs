@@ -13,7 +13,7 @@ namespace PackLauncher.Tests
     {
         static int failed, passed;
         // test files go next to the test tool (never in %TEMP%)
-        static readonly string Scratch = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "unit-scratch");
+        internal static readonly string Scratch = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "unit-scratch");
 
         static int Main(string[] args)
         {
@@ -26,6 +26,8 @@ namespace PackLauncher.Tests
                     case "install": return Install(args[1]);
                     case "code": return Code(args[1]);
                     case "play": return Play(args[1]);
+                    case "lite": return MoreTests.Lite(args[1], args[2]);
+                    case "lite-remove": return MoreTests.LiteRemove(args[1]);
                     default: Console.WriteLine("usage: unit | install <pack> | code <profile code> | play <pack>"); return 2;
                 }
             }
@@ -90,12 +92,12 @@ namespace PackLauncher.Tests
 
         // ---- unit tests ------------------------------------------------------------------------
 
-        static void Check(bool ok, string what)
+        internal static void Check(bool ok, string what)
         {
             if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + what); }
         }
 
-        static void Throws<T>(Action a, string what) where T : Exception
+        internal static void Throws<T>(Action a, string what) where T : Exception
         {
             try { a(); failed++; Console.WriteLine("FAIL (no exception): " + what); }
             catch (T) { passed++; }
@@ -109,6 +111,7 @@ namespace PackLauncher.Tests
             YamlTests();
             ZipTests();
             LayoutTests();
+            MoreTests.Run();
             Console.WriteLine($"{passed} passed, {failed} failed");
             return failed == 0 ? 0 : 1;
         }
@@ -294,7 +297,7 @@ mods:
             finally { Directory.Delete(root, true); }
         }
 
-        static void Write(ZipArchive z, string name, string text)
+        internal static void Write(ZipArchive z, string name, string text)
         {
             using (var w = new StreamWriter(z.CreateEntry(name).Open())) w.Write(text);
         }
