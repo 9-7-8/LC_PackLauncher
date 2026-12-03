@@ -195,8 +195,8 @@ MODS = [
         setup=["Client only: start the game once and quit (so the settings file exists), then open <code>BepInEx/config/x753.More_Suits.cfg</code> and add <code>,Kirby.png</code> to the end of <b>Disabled Suit List</b>. That gives the client different suit IDs from the host, which is the problem this fixes.",
                "Host only: in LethalConfig (main menu), <b>Modpack Harmonizer</b>, set <b>Suits - Rack / Order</b> to <code>Name</code>."],
         steps=[
-            ("Host", "Host a lobby. At the terminal, type <code>suits</code>: the page lists More Suits' packs and the order."),
-            ("Client", "Join. Type <code>suits</code>: it should say it matched the host's suit IDs and that one suit (Kirby) is missing on your side."),
+            ("Host", "Host a lobby. At the terminal, type <code>harmonize</code> and pick Suits: the page lists More Suits' packs and the order."),
+            ("Client", "Join. Type <code>harmonize</code> and pick Suits: it should say it matched the host's suit IDs and that one suit (Kirby) is missing on your side."),
             ("Both", "Look at the rack: the suits hang in A to Z order, the same for both of you."),
             ("Host", "Put on a suit (for example Luigi). The client should see you in the same suit."),
             ("Client", "Put on a different suit. The host should see you in the same one."),
