@@ -1,0 +1,58 @@
+{
+  "name": "All our mods",
+  "description": "Every 9-7-8 Lethal Company mod and fork together, at their newest GitHub releases, plus one popular mod that needs each fork's original, with every Thunderstore dependency pinned. For two-player testing.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "Evaisa-HookGenPatcher-0.0.5",
+        "MonoDetour-MonoDetour-0.7.1900",
+        "MonoDetour-MonoDetour_BepInEx_5-0.7.1900",
+        "Evaisa-LethalLib-1.2.0",
+        "Evaisa-FixPluginTypesSerialization-1.1.4",
+        "IAmBatby-LethalLevelLoader-1.7.13",
+        "Rune580-LethalCompany_InputUtils-0.7.14",
+        "WhiteSpike-Interactive_Terminal_API-1.3.3",
+        "loaforc-loaforcsSoundAPI-2.0.13",
+        "IntegrityChaos-LCCutscene-2.0.1",
+        "IntegrityChaos-GraphicsAPI-1.0.0",
+        "IntegrityChaos-Diversity-3.1.0",
+        "notnotnotswipez-MoreCompany-1.14.0",
+        "AinaVT-LethalConfig-1.4.6",
+        "Hardy-LCMaxSoundsFix-1.2.0",
+        "ButteryStancakes-EnemySoundFixes-1.5.10",
+        "LethalResonance-LETHALRESONANCE-4.7.8",
+        "HoffmanTV-angry_british_bug-1.6.0",
+        "Crazybloglog-Horrifying_Bracken-2.0.0",
+        "ViViKo-AllTheScrap-1.0.1",
+        "MoonriseProject-Springfield-1.0.2",
+        "goblinfiend-PlushiesPlus-3.6.0"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/company-rnd@v0.5.4",
+        "9-7-8/LC_SuitTailor@v0.2.1",
+        "9-7-8/LC_LazyMoons@v0.1.0",
+        "9-7-8/LC_CrewExpendable@v0.1.2",
+        "9-7-8/LC_PegasusInAJar@v0.1.1",
+        "9-7-8/LC_ColliderFix@v0.1.1",
+        "9-7-8/LC_FiringAndTeamWipePatcher@v0.1.1",
+        "9-7-8/LC_KillEnemiesHarmonizer@v0.1.0",
+        "9-7-8/LC_ModForks@loaforcsSoundAPI_LethalCompany_v81_Fork-v81.1.0",
+        "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0",
+        "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.1.0",
+        "9-7-8/LC_ModForks@Diversity_v81_Patch-v81.1.1"
+      ]
+    }
+  ],
+  "replaces": {
+    "loaforc-loaforcsSoundAPI_LethalCompany": "9_7_8-loaforcsSoundAPI_LethalCompany_v81_Fork",
+    "no00ob-LCSoundTool": "9_7_8-LCSoundTool_v81_Fork",
+    "Clementinise-CustomSounds": "9_7_8-CustomSounds_v81_Fork",
+    "HolographicWings-LethalExpansion": "9_7_8-LethalExpansion_v81_Fork",
+    "jockie-LethalExpansionCore": "9_7_8-LethalExpansionCore_v81_Fork"
+  }
+}

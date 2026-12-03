@@ -4,3 +4,4 @@ bin/
 obj/
 release/
 tools/private-words.txt
+__pycache__/

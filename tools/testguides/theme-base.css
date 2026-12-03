@@ -1,0 +1,32 @@
+/* theme.css, from SmallPages <https://github.com/9-7-8/SmallPages>
+   Copyright (C) 2026 9-7-8. SPDX-License-Identifier: GPL-3.0-or-later
+   Free software with no warranty, under the GNU General Public License,
+   version 3 or later: see LICENSE in the repository, or
+   <https://www.gnu.org/licenses/>. */
+@import url("https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@200;300;400;500;600&display=swap");
+:root{
+  --sat:0;--h:288;
+  --s-accent:calc(var(--sat)*100%);--s-deep:calc(var(--sat)*85%);--s-line:calc(var(--sat)*45%);--s-ink:calc(var(--sat)*18%);
+  --l-neon:calc(68% + (1 - var(--sat))*30%);--l-hot:calc(80% + (1 - var(--sat))*20%);
+  --l-deep:calc(46% + (1 - var(--sat))*16%);--l-glow:calc(62% + (1 - var(--sat))*38%);
+  --tint:var(--h) var(--s-accent) var(--l-glow);
+  --bg:#000000;--raised:hsl(var(--h) var(--s-line) 6%);--sunken:hsl(var(--h) var(--s-line) 3%);
+  --neon:hsl(var(--h) var(--s-accent) var(--l-neon));--neon-hot:hsl(var(--h) var(--s-accent) var(--l-hot));
+  --neon-deep:hsl(var(--h) var(--s-deep) var(--l-deep));
+  --glow:0 0 14px hsl(var(--tint)/.40);--glow-soft:0 0 8px hsl(var(--tint)/.22);--text-glow:0 0 10px hsl(var(--tint)/.45);
+  --text:hsl(var(--h) var(--s-ink) 94%);--text-dim:hsl(var(--h) var(--s-ink) 58%);--text-faint:hsl(var(--h) var(--s-ink) 38%);
+  --line:hsl(var(--h) var(--s-line) 22%);--line-soft:hsl(var(--h) var(--s-line) 14%);
+  --sans:"Lexend Deca","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;accent-color:var(--neon);
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:300;font-size:15px;line-height:1.6;letter-spacing:.005em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:hsl(var(--tint)/.28);color:#fff}
+:focus-visible{outline:1px solid var(--neon);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+h1{font-weight:200;font-size:1.9rem;letter-spacing:.02em;color:var(--neon);text-shadow:var(--text-glow);margin:0 0 .3rem}
+a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}
+a:hover{color:var(--neon-hot);border-color:var(--neon)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
