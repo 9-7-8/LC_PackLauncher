@@ -5,14 +5,13 @@
     {
       "type": "thunderstore",
       "mods": [
-        "BepInEx-BepInExPack-5.4.2305",
-        "notnotnotswipez-MoreCompany-1.14.0"
+        "BepInEx-BepInExPack-5.4.2305"
       ]
     },
     {
       "type": "github",
       "repos": [
-        "9-7-8/LC_SuitTailor@v0.2.1"
+        "9-7-8/LC_SuitTailor@v0.3.1"
       ]
     }
   ]
