@@ -1,0 +1,144 @@
+==== packs/test-collider-fix.json
+  9_7_8-ColliderFix 0.1.1  [github 9-7-8/LC_ColliderFix]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  OK: 2 packages
+==== packs/test-company-rnd.json
+  9_7_8-CompanyRnD 0.5.4  [github 9-7-8/company-rnd]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  Evaisa-HookGenPatcher 0.0.5  [thunderstore]
+  Evaisa-LethalLib 1.2.0  [thunderstore]
+  MonoDetour-MonoDetour 0.7.1900  [thunderstore]
+  MonoDetour-MonoDetour_BepInEx_5 0.7.1900  [thunderstore]
+  notnotnotswipez-MoreCompany 1.14.0  [thunderstore]
+  OK: 7 packages
+==== packs/test-crew-expendable.json
+  9_7_8-CrewExpendable 0.1.2  [github 9-7-8/LC_CrewExpendable]
+  9_7_8-SuitTailor 0.2.1  [github 9-7-8/LC_SuitTailor]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  Evaisa-HookGenPatcher 0.0.5  [thunderstore]
+  Evaisa-LethalLib 1.2.0  [thunderstore]
+  MonoDetour-MonoDetour 0.7.1900  [thunderstore]
+  MonoDetour-MonoDetour_BepInEx_5 0.7.1900  [thunderstore]
+  notnotnotswipez-MoreCompany 1.14.0  [thunderstore]
+  OK: 8 packages
+==== packs/test-customsounds-fork.json
+  9_7_8-CustomSounds_v81_Fork 81.1.0  [github 9-7-8/LC_ModForks]
+  9_7_8-LCSoundTool_v81_Fork 81.1.0  [github 9-7-8/LC_ModForks]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  Juustiiin-DIO_Thumper 1.1.0  [thunderstore]
+  SkrimpGang-AAAAAGHH 1.0.1  [thunderstore]
+  OK: 5 packages
+==== packs/test-diversity-patch.json
+  9_7_8-Diversity_v81_Patch 81.1.1  [github 9-7-8/LC_ModForks]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  IntegrityChaos-Diversity 3.1.0  [thunderstore]
+  IntegrityChaos-GraphicsAPI 1.0.0  [thunderstore]
+  IntegrityChaos-LCCutscene 2.0.1  [thunderstore]
+  OK: 5 packages
+==== packs/test-firing-patcher.json
+  9_7_8-Firing_And_Team_Wipe_Patcher 0.1.1  [github 9-7-8/LC_FiringAndTeamWipePatcher]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  ButteryStancakes-KeepUnlocks 1.0.5  [thunderstore]
+  Evaisa-FixPluginTypesSerialization 1.1.4  [thunderstore]
+  Mom_Llama-Lethal_Company_Enhancer 1.0.4  [thunderstore]
+  RaspberryProgramming-NoDeathDespawn 1.0.0  [thunderstore]
+  Rune580-LethalCompany_InputUtils 0.7.14  [thunderstore]
+  ShaosilGaming-GeneralImprovements 1.5.5  [thunderstore]
+  Sigurd-CSync 5.0.1  [thunderstore]
+  WhiteSpike-Interactive_Terminal_API 1.3.3  [thunderstore]
+  OK: 10 packages
+==== packs/test-kill-harmonizer.json
+  9_7_8-Kill_Enemies_Harmonizer 0.1.0  [github 9-7-8/LC_KillEnemiesHarmonizer]
+  AinaVT-LethalConfig 1.4.6  [thunderstore]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  Entity378-SellBodiesFixed 1.14.1  [thunderstore]
+  Evaisa-FixPluginTypesSerialization 1.1.4  [thunderstore]
+  Evaisa-HookGenPatcher 0.0.5  [thunderstore]
+  Evaisa-LethalLib 1.2.0  [thunderstore]
+  Fandovec03-NaturalSelectionLib 0.8.2  [thunderstore]
+  Fandovec03-Natural_selection 0.4.19  [thunderstore]
+  Fandovec03-SpiderPositionFix 1.6.5  [thunderstore]
+  JacobG5-LostEnemyFix 1.1.1  [thunderstore]
+  Lordfirespeed-OdinSerializer 2024.2.2700  [thunderstore]
+  malco-Lategame_Upgrades 3.14.3  [thunderstore]
+  MamboDancer-MobDrops 1.3.0  [thunderstore]
+  MonoDetour-MonoDetour 0.7.1900  [thunderstore]
+  MonoDetour-MonoDetour_BepInEx_5 0.7.1900  [thunderstore]
+  N4ghtwolf-EnemyLoot 0.3.4  [thunderstore]
+  Plotection-MoneyForKills 1.4.4  [thunderstore]
+  Rune580-LethalCompany_InputUtils 0.7.14  [thunderstore]
+  Sigurd-CSync 5.0.1  [thunderstore]
+  TheFluff-FairAI 1.6.1  [thunderstore]
+  TheFluff-GetLootForKills 1.2.5  [thunderstore]
+  WhiteSpike-Interactive_Terminal_API 1.3.3  [thunderstore]
+  xilophor-LethalNetworkAPI 3.4.2  [thunderstore]
+  Zaggy1024-PathfindingLagFix 2.4.2  [thunderstore]
+  Zaggy1024-PathfindingLib 2.4.2  [thunderstore]
+  OK: 26 packages
+==== packs/test-lazymoons.json
+  9_7_8-LazyMoons 0.1.0  [github 9-7-8/LC_LazyMoons]
+  atapono02-Xenos 1.2.1  [thunderstore]
+  AudioKnight-StarlancerAIFix 3.13.2  [thunderstore]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  ButteryStancakes-BarberFixes 1.3.1  [thunderstore]
+  Evaisa-FixPluginTypesSerialization 1.1.4  [thunderstore]
+  Evaisa-HookGenPatcher 0.0.5  [thunderstore]
+  Evaisa-LethalLib 1.2.0  [thunderstore]
+  Hamunii-AutoHookGenPatcher 1.0.9  [thunderstore]
+  Hamunii-DetourContext_Dispose_Fix 1.0.5  [thunderstore]
+  Hardy-LCMaxSoundsFix 1.2.0  [thunderstore]
+  IAmBatby-LethalLevelLoader 1.7.13  [thunderstore]
+  LethalMatt-Bozoros 3.0.2  [thunderstore]
+  mattymatty-MonkeyInjectionLibrary 1.0.2  [thunderstore]
+  MaxWasUnavailable-LethalModDataLib 1.2.2  [thunderstore]
+  MonoDetour-MonoDetour 0.6.3  [thunderstore]
+  MonoDetour-MonoDetour_BepInEx_5 0.6.3  [thunderstore]
+  pacoito-itolib 0.10.0  [thunderstore]
+  ScienceBird-Universal_Radar 1.2.4  [thunderstore]
+  TeamXiaolan-DawnLib 0.9.27  [thunderstore]
+  v0xx-TerraMesh 1.2.0  [thunderstore]
+  WhiteSpike-Moon_Day_Speed_Multiplier_Patcher 1.0.1  [thunderstore]
+  Zaggy1024-PathfindingLib 2.4.1  [thunderstore]
+  OK: 23 packages
+==== packs/test-lcsoundtool-fork.json
+  9_7_8-LCSoundTool_v81_Fork 81.1.0  [github 9-7-8/LC_ModForks]
+  AriDev-JesterFree 2.0.0  [thunderstore]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  OK: 3 packages
+==== packs/test-lethalexpansion-fork.json
+  9_7_8-LethalExpansion_v81_Fork 81.0.0  [github 9-7-8/LC_ModForks]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  goblinfiend-Druggie 1.2.0  [thunderstore]
+  goblinfiend-Trophy 2.5.0  [thunderstore]
+  HolographicWings-LethalExpansion 1.3.45  [thunderstore]
+  MoonriseProject-Springfield 1.0.2  [thunderstore]
+  ViViKo-AllTheScrap 1.0.1  [thunderstore]
+  OK: 7 packages
+==== packs/test-lethalexpansioncore-fork.json
+  9_7_8-LethalExpansionCore_v81_Fork 81.0.0  [github 9-7-8/LC_ModForks]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  czech_lethal-AlltheScrapsMod 1.1.7  [thunderstore]
+  goblinfiend-PlushiesPlus 3.6.0  [thunderstore]
+  jockie-LethalExpansionCore 1.3.15  [thunderstore]
+  rainbow137-MikuScrap 1.3.1  [thunderstore]
+  OK: 6 packages
+==== packs/test-pegasus-in-a-jar.json
+  9_7_8-PegasusInAJar 0.1.1  [github 9-7-8/LC_PegasusInAJar]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  Evaisa-HookGenPatcher 0.0.5  [thunderstore]
+  Evaisa-LethalLib 1.2.0  [thunderstore]
+  MonoDetour-MonoDetour 0.7.1900  [thunderstore]
+  MonoDetour-MonoDetour_BepInEx_5 0.7.1900  [thunderstore]
+  OK: 6 packages
+==== packs/test-soundapi-fork.json
+  9_7_8-loaforcsSoundAPI_LethalCompany_v81_Fork 81.1.0  [github 9-7-8/LC_ModForks]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  ButteryStancakes-EnemySoundFixes 1.5.10  [thunderstore]
+  Hardy-LCMaxSoundsFix 1.2.0  [thunderstore]
+  LethalResonance-LETHALRESONANCE 4.7.8  [thunderstore]
+  loaforc-loaforcsSoundAPI 2.0.13  [thunderstore]
+  OK: 6 packages
+==== packs/test-suit-tailor.json
+  9_7_8-SuitTailor 0.3.1  [github 9-7-8/LC_SuitTailor]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  OK: 2 packages
