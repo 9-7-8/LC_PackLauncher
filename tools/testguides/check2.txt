@@ -139,6 +139,11 @@
   MonoDetour-MonoDetour 0.7.1900  [thunderstore]
   MonoDetour-MonoDetour_BepInEx_5 0.7.1900  [thunderstore]
   OK: 6 packages
+==== packs/test-ship-painter.json
+  9_7_8-ShipPainter 0.1.0  [github 9-7-8/LC_ShipPainter]
+  AinaVT-LethalConfig 1.4.6  [thunderstore]
+  BepInEx-BepInExPack 5.4.2305  [thunderstore]
+  OK: 3 packages
 ==== packs/test-soundapi-fork.json
   9_7_8-loaforcsSoundAPI_LethalCompany_v81_Fork 81.1.0  [github 9-7-8/LC_ModForks]
   BepInEx-BepInExPack 5.4.2305  [thunderstore]
