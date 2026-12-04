@@ -4,11 +4,12 @@ A small Windows mod manager for **Lethal Company**. It installs one modpack from
 (Thunderstore, GitHub releases, Nexus Mods and direct links) and starts the game with it.
 It's made to hand to friends: one `.exe`. Type the pack name, press **Install / Update**, then **Play**.
 
-Version 0.1.1 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`).
+Version 0.2.0 (pre-release: tested by its author on one PC, not yet by friends; not released yet, the newest release
+is 0.1.1). Licence: GPL-3.0 (see `LICENSE`). What changed in each version: [Changes](#changes).
 
 ## For friends: how to use it
 
-1. Download `PackLauncher-0.1.1.zip` from the [releases page](https://github.com/9-7-8/LC_PackLauncher/releases), unzip it, and put `PackLauncher.exe` anywhere (your Desktop is fine).
+1. Download the newest `PackLauncher-<version>.zip` from the [releases page](https://github.com/9-7-8/LC_PackLauncher/releases), unzip it, and put `PackLauncher.exe` anywhere (your Desktop is fine).
    There's nothing to install: it uses .NET Framework 4.8, which is already part of Windows 10 and 11.
 2. The first time you start it, Windows may show **"Windows protected your PC"** (SmartScreen).
    Click **More info → Run anyway**. See [Why Windows may warn you](#why-windows-may-warn-you).
@@ -124,6 +125,60 @@ Rules:
   without older copies doing something wrong. In the code, each source is a class implementing `ISource`, registered
   by its `type` in `PackParser.Types`.
 
+## Pack view and editor
+
+**View / edit pack...** (next to Open profile folder) opens the pack named in the Pack box, with the same name, URL
+and local-file rules as Install / Update. With the box empty, it asks for a `.json` file. It resolves the pack the way
+the dry run does (`check`): Thunderstore metadata and GitHub release zips go into the download cache so their
+`manifest.json` can be read, and **nothing is installed** and no profile is touched.
+
+What it shows, as a tree:
+
+- One top-level line per source, in the pack's order: `1. Thunderstore (23 mods)`, `2. GitHub releases (14 mods)`,
+  `Thunderstore profile code <code> (N mods)`, `Direct links`, `Nexus Mods`.
+- Under each source, every mod it names, at the exact version the resolver picked, with what the pack says when the
+  name doesn't: `(latest)` for an unpinned Thunderstore mod, `[owner/repo@tag]` or `[owner/repo, latest release]` for a
+  GitHub release, the host for a direct link, the mod id for Nexus Mods.
+- Under each mod, its dependencies, indented; under each dependency, its own dependencies, and so on. Each one is shown
+  at the version the resolver installs for the whole pack, with `(asks for x)` when the mod asked for a different
+  (lower) version, and `[in the pack]` when the pack names it itself. **A dependency that several mods need appears
+  under each of them**, so the same mod can show up many times: that's expected.
+- Replacements: a dependency on an original that the pack's `"replaces"` hands to a fork shows as
+  `no00ob-LCSoundTool -> 9_7_8-LCSoundTool_v81_Fork 81.1.0 (replaces)`, with the fork's own dependencies under it.
+  A last `Replacements` group lists every entry of `"replaces"`, and says so when the fork isn't in the pack.
+- Marked lines: a mod a later source overrides (`not installed: a later source has ...`), a dependency already on the
+  path above it (`cycle: already above`, not expanded again), a dependency that couldn't be resolved, and a source that
+  failed (its error, then its entries unresolved). One failing source doesn't stop the rest of the tree.
+
+Editing (each edit resolves the pack again and redraws the tree, keeping open branches open):
+
+- **Add a mod**: `Author-Mod` (latest) or `Author-Mod-1.2.3` for Thunderstore; `owner/repo` (latest release) or
+  `owner/repo@tag` for a GitHub release, such as our own repos (`9-7-8/LC_ColliderFix@v0.1.1`). A Thunderstore mod goes
+  into the pack's `thunderstore` source (one is made after any profile codes if there is none); if it's already
+  there, its version changes instead. A GitHub release goes into the `github` source (one is made at the end if there
+  is none: later sources win). The same repo can be added with different tags (LC_ModForks holds several mods).
+- **Remove** a mod, or a whole source (select its top line). A source left empty is removed, because the installer
+  refuses empty lists.
+- **Change version...** (or double-click): a Thunderstore version or a GitHub tag; empty means latest.
+- **Name** and **Description** are edited in place.
+- Direct links (`url`), Nexus Mods and profile codes are shown but edited in the `.json` file itself.
+- **Save as...** writes the pack to a `.json` file on this computer. It refuses to save a pack the installer would
+  refuse. Saving to GitHub isn't part of the app: push the file yourself.
+- **Copy as text** copies the tree, indented with two spaces a level.
+
+The file is kept as it was written: every field stays in its order, fields the app doesn't use (`"replaces"`, or
+anything a newer version adds) are kept, and it's written back in the layout of this repo's packs (two-space indent,
+one value per line, the file's own line ends and final line end). Loading and saving a pack without changes gives the
+same bytes (a unit test checks this for every pack in `packs/` and `tests/`). Escapes like `é` are written as
+the character itself.
+
+How the tree is built (code): `Resolver.Resolve(..., keepGoing: true)` records which packages each source put
+(`Resolution.BySource`) and each failing source's error (`Resolution.Errors`). `PackTree.Build` walks each mod's
+`VersionInfo.Dependencies` (from Thunderstore's package metadata, or the `manifest.json` in a GitHub/url/Nexus zip),
+looks each one up in the resolved package set (through `Resolver.Replacement` for `"replaces"`), and recurses with
+the path so far as the cycle guard. It stops at 40,000 lines. `PackDocument` is the ordered JSON model with the edit
+operations; `PackEditorForm` is the window. The test tool's `tree <pack>` prints the same tree as text.
+
 ## Lite mode
 
 Choose **Lite** and pick one of your mod manager's profiles from the list. The app looks in these places:
@@ -205,6 +260,7 @@ Does:
   - inside `%APPDATA%\PackLauncher` (profiles, download cache, logs, settings, the encrypted Nexus key)
   - the three doorstop files above
   - in Lite mode, the mod files and the ledger inside the profile you picked
+  - in the pack view, the pack `.json` file you choose with **Save as...**
   - if you press "Handle Nexus download links", one per-user registry entry (`HKEY_CURRENT_USER\Software\Classes\nxm`, removed by Undo)
 - Never writes a program or script to disk. If a mod's zip contains `.exe`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.msi`,
   `.lnk` or similar files, they are skipped (mods only need DLLs and data).
@@ -226,7 +282,8 @@ Doesn't:
 - Ask for administrator rights.
 - Upload anything, make Thunderstore profile codes, or need a Thunderstore or GitHub account.
 - Change your normal game, or (in Full mode) your other mod managers' profiles.
-- Let you pick mods yourself: the pack decides. To start fresh, delete the profile folder.
+- Let you pick mods yourself: the pack decides. To start fresh, delete the profile folder. (The pack view can edit
+  a pack and save it as a file, but installs only ever follow the pack in the Pack box.)
 - Support other games, or Linux / Mac.
 
 ## Why Windows may warn you
@@ -276,8 +333,9 @@ Tests (a separate console tool; none of it goes into the exe):
 ```
 dotnet build tests/PackLauncher.Tests/PackLauncher.Tests.csproj
 T=tests/PackLauncher.Tests/bin/Debug/net48/PackLauncher.Tests.exe
-$T unit                                   # parsers, YAML, zip safety, layouts, releases, replacements, Nexus (mocked), nxm links, Lite ledger
+$T unit                                   # parsers, YAML, zip safety, layouts, releases, replacements, Nexus (mocked), nxm links, Lite ledger, pack tree, pack editor
 $T check packs/*.json                     # dry run: resolves every mod to an exact version, installs nothing
+$T tree packs/all-our-mods.json           # the pack view's dependency tree as text (installs nothing)
 $T install tests/test-pack.json           # a real install, then checks it is up to date
 $T install tests/test-pack-url.json       # the url source, checked by SHA-256
 $T code <profile code>                    # downloads and reads a profile code
@@ -293,3 +351,13 @@ Set `PACKLAUNCHER_HOME` to a folder to use it instead of `%APPDATA%\PackLauncher
 The name is set in two places: the constants in `src/PackLauncher/AppInfo.cs` (`Name`, `FolderName`)
 and `AssemblyName` / `Product` / `AssemblyTitle` in `src/PackLauncher/PackLauncher.csproj`. `FolderName` is the
 `%APPDATA%` folder, so change it before friends start using the app.
+
+## Changes
+
+- **0.2.0** (not released yet): **View / edit pack...**, a pack view and editor (see
+  [Pack view and editor](#pack-view-and-editor)): every mod by source with its dependencies indented under it,
+  replacements shown, and adding, removing and re-versioning Thunderstore mods and GitHub releases, editing the name and
+  description, and saving the pack as a `.json` file. Installs and Play are unchanged.
+- **0.1.1**: packs in a folder of a repo (`owner/repo/packs/friends`), `"replaces"` for forks, repos with only
+  pre-releases.
+- **0.1.0**: first pre-release.

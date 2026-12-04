@@ -25,6 +25,18 @@ namespace PackLauncher.Core
 
         public NexusClient Nexus => nexus ?? (nexus = NexusFactory());
 
+        /// <summary>The pack file's text, from this computer or from GitHub (used by Check and by the pack view).</summary>
+        public static string ReadPackJson(PackLocation location, Log log)
+        {
+            if (location.LocalPath != null) { log.Info($"Reading {location.LocalPath}"); return File.ReadAllText(location.LocalPath); }
+            log.Info($"Reading {location.Url}");
+            var r = Http.Get(location.Url);
+            if (r.Status == System.Net.HttpStatusCode.NotFound)
+                throw new FileNotFoundException($"No pack file at {location.Url}. Check the pack name (owner/repo, or owner/repo/path/to/pack), and that the repo is public and has that file.");
+            if (r.Status != System.Net.HttpStatusCode.OK) throw new IOException($"Could not read the pack file: {(int)r.Status} {r.Status} from {location.Url}");
+            return r.Body;
+        }
+
         /// <summary>
         /// Reads the pack, resolves every package to an exact version, and compares with what is installed.
         /// liteProfile: a mod manager's profile folder (Lite mode), or null for the app's own profile (Full mode).
@@ -41,18 +53,7 @@ namespace PackLauncher.Core
             Log.Info($"{AppInfo.Name} {AppInfo.Version}: checking pack {Location.Input}" + (Target.Lite ? $" (Lite mode, into {Target.ProfileDir})" : ""));
             if (Target.Lite && !LiteProfiles.LooksLikeProfile(Target.ProfileDir))
                 throw new DirectoryNotFoundException("That folder is not a BepInEx profile (no BepInEx\\plugins or BepInEx\\core).");
-            string json;
-            if (Location.LocalPath != null) { Log.Info($"Reading {Location.LocalPath}"); json = File.ReadAllText(Location.LocalPath); }
-            else
-            {
-                Log.Info($"Reading {Location.Url}");
-                var r = Http.Get(Location.Url);
-                if (r.Status == System.Net.HttpStatusCode.NotFound)
-                    throw new FileNotFoundException($"No pack file at {Location.Url}. Check the pack name (owner/repo, or owner/repo/path/to/pack), and that the repo is public and has that file.");
-                if (r.Status != System.Net.HttpStatusCode.OK) throw new IOException($"Could not read the pack file: {(int)r.Status} {r.Status} from {Location.Url}");
-                json = r.Body;
-            }
-            Pack = PackParser.Parse(json);
+            Pack = PackParser.Parse(ReadPackJson(Location, Log));
             Log.Info($"Pack \"{Pack.Name ?? Location.Slug}\": {Pack.Sources.Count} sources");
             Resolution = Resolver.Resolve(Pack, Log, () => Nexus, Target.Lite ? Target.ProfileDir : null);
             var state = ProfileState.Load(Target.StateFile);

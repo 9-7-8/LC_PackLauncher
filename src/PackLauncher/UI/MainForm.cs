@@ -16,6 +16,7 @@ namespace PackLauncher.UI
         readonly Button installButton = new Button { Text = "Install / Update", AutoSize = true };
         readonly Button playButton = new Button { Text = "Play", AutoSize = true, Enabled = false };
         readonly Button folderButton = new Button { Text = "Open profile folder", AutoSize = true, Enabled = false };
+        readonly Button viewButton = new Button { Text = "View / edit pack...", AutoSize = true };
         readonly RadioButton fullMode = new RadioButton { Text = "Full (own profile + Play)", AutoSize = true, Checked = true };
         readonly RadioButton liteMode = new RadioButton { Text = "Lite (add to my mod manager's profile):", AutoSize = true };
         readonly ComboBox liteProfiles = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 330, Enabled = false };
@@ -45,15 +46,16 @@ namespace PackLauncher.UI
             MinimumSize = new Size(700, 450);
             StartPosition = FormStartPosition.CenterScreen;
 
-            var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Padding = new Padding(6, 6, 6, 0) };
+            var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 6, Padding = new Padding(6, 6, 6, 0) };
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            for (int i = 0; i < 3; i++) top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            for (int i = 0; i < 4; i++) top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             top.Controls.Add(new Label { Text = "Pack:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 7, 4, 0) }, 0, 0);
             top.Controls.Add(packBox, 1, 0);
             top.Controls.Add(installButton, 2, 0);
             top.Controls.Add(playButton, 3, 0);
             top.Controls.Add(folderButton, 4, 0);
+            top.Controls.Add(viewButton, 5, 0);
 
             var modeRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6, 0, 6, 0), WrapContents = true };
             foreach (Control c in new Control[] { fullMode, liteMode, liteProfiles, browseButton, removeButton }) { c.Margin = new Padding(3, 5, 3, 3); modeRow.Controls.Add(c); }
@@ -79,6 +81,7 @@ namespace PackLauncher.UI
             installButton.Click += async (s, e) => await CheckAndInstall(false);
             playButton.Click += (s, e) => Play();
             folderButton.Click += (s, e) => OpenFolder();
+            viewButton.Click += async (s, e) => await ViewPack();
             fullMode.CheckedChanged += (s, e) => ModeChanged();
             liteProfiles.SelectedIndexChanged += (s, e) => SetBusy(busy);
             browseButton.Click += (s, e) => Browse();
@@ -134,7 +137,7 @@ namespace PackLauncher.UI
         void SetBusy(bool b)
         {
             busy = b;
-            installButton.Enabled = !b;
+            installButton.Enabled = viewButton.Enabled = !b;
             packBox.Enabled = fullMode.Enabled = liteMode.Enabled = !b;
             liteProfiles.Enabled = browseButton.Enabled = !b && Lite;
             playButton.Visible = !Lite;
@@ -261,6 +264,41 @@ namespace PackLauncher.UI
             if (session?.ProfileDir == null) return;
             try { session.Play(); log.Info("Steam is starting the game. You can close this window."); }
             catch (Exception ex) { log.Error(ex.Message); MessageBox.Show(this, ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        /// <summary>
+        /// Opens the pack view/editor on the pack named in the box (same name, URL and local-file rules as Install),
+        /// or on a .json file picked here when the box is empty. Nothing is installed.
+        /// </summary>
+        async Task ViewPack()
+        {
+            if (busy) return;
+            var input = packBox.Text.Trim();
+            if (input.Length == 0)
+            {
+                using (var d = new OpenFileDialog { Title = "Open a pack file", Filter = "Pack files (*.json)|*.json" })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    input = d.FileName;
+                }
+            }
+            SetBusy(true);
+            PackLocation loc;
+            string json;
+            try
+            {
+                loc = PackLocation.Parse(input);
+                json = await Task.Run(() => Session.ReadPackJson(loc, log));
+                PackDocument.Parse(json); // a broken file is reported here, not in an empty window
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex.Message);
+                MessageBox.Show(this, ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            finally { SetBusy(false); }
+            using (var f = new PackEditorForm(loc, json)) f.ShowDialog(this);
         }
 
         void OpenFolder()

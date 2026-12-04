@@ -136,6 +136,7 @@ namespace PackLauncher.Core
             if (Res.Packages.TryGetValue(p.Key, out var old) && (old.Version != p.Version || old.Identity != p.Identity))
                 Log.Info($"  {p.Key}: {p.Version} from {p.Source} replaces {old.Version} from {old.Source}");
             Res.Packages[p.Key] = p;
+            if (Index >= 1 && Index <= Res.BySource.Count) Res.BySource[Index - 1]?.Add(p);
         }
     }
 

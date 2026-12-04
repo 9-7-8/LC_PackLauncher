@@ -25,11 +25,12 @@ namespace PackLauncher.Tests
                     case "unit": return Unit();
                     case "install": return Install(args[1]);
                     case "check": return CheckPack(args.Skip(1).ToArray());
+                    case "tree": return Tree(args[1]);
                     case "code": return Code(args[1]);
                     case "play": return Play(args[1]);
                     case "lite": return MoreTests.Lite(args[1], args[2]);
                     case "lite-remove": return MoreTests.LiteRemove(args[1]);
-                    default: Console.WriteLine("usage: unit | install <pack> | check <pack>... | code <profile code> | play <pack>"); return 2;
+                    default: Console.WriteLine("usage: unit | install <pack> | check <pack>... | tree <pack> | code <profile code> | play <pack>"); return 2;
                 }
             }
             catch (Exception e) { Console.WriteLine("FAILED: " + e); return 1; }
@@ -82,6 +83,17 @@ namespace PackLauncher.Tests
                 catch (Exception e) { bad++; Console.WriteLine("  FAILED: " + e.Message); }
             }
             return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>The pack view's tree as text (the same PackTree.Load the window runs; installs nothing).</summary>
+        static int Tree(string pack)
+        {
+            var log = new Log();
+            log.Line += l => { if (l.Contains("WARNING: ") || l.Contains("ERROR: ")) Console.Error.WriteLine(l); };
+            var doc = PackDocument.Parse(Session.ReadPackJson(PackLocation.Parse(pack), log));
+            var nodes = PackTree.Load(doc, log, () => new NexusClient(NexusKeyStore.Load()));
+            Console.Write(PackTree.ToText(nodes));
+            return nodes.Any(n => n.Kind == TreeKind.Error) ? 1 : 0;
         }
 
         static int Code(string code)
@@ -139,6 +151,7 @@ namespace PackLauncher.Tests
             ZipTests();
             LayoutTests();
             MoreTests.Run();
+            PackEditorTests.Run();
             Console.WriteLine($"{passed} passed, {failed} failed");
             return failed == 0 ? 0 : 1;
         }
