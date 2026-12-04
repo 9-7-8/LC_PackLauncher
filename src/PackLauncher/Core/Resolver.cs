@@ -39,6 +39,10 @@ namespace PackLauncher.Core
         public List<string> Missing = new List<string>();
         /// <summary>Replacements already warned about (each is said once).</summary>
         public HashSet<string> WarnedReplacements = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>For each of the pack's sources (same order), the packages it put, in its own order; null if it was skipped or failed.</summary>
+        public List<List<WantedPackage>> BySource = new List<List<WantedPackage>>();
+        /// <summary>keepGoing only (the pack view): why a source (by index from 0), or the dependency step (key -1), failed.</summary>
+        public Dictionary<int, string> Errors = new Dictionary<int, string>();
     }
 
     /// <summary>
@@ -51,18 +55,38 @@ namespace PackLauncher.Core
     {
         const int Parallel = 6;
 
-        public static Resolution Resolve(Pack pack, Log log, Func<NexusClient> nexus, string liteProfile = null)
+        /// <summary>
+        /// keepGoing (the pack view only): a source that fails is noted in Errors and the others still resolve,
+        /// so one bad entry doesn't hide the whole tree. Installs never use it: there any error stops.
+        /// </summary>
+        public static Resolution Resolve(Pack pack, Log log, Func<NexusClient> nexus, string liteProfile = null, bool keepGoing = false)
         {
             var res = new Resolution { Pack = pack };
             var ctx = new ResolveContext(log, res, liteProfile != null, nexus);
             foreach (var src in pack.Sources)
             {
                 ctx.Index++;
+                res.BySource.Add(null);
                 if (ctx.Lite && src.ThunderstoreOnly) { log.Info($"Source {ctx.Index} ({src.Type}): skipped in Lite mode (your mod manager installs those)"); continue; }
-                src.Resolve(ctx);
+                res.BySource[ctx.Index - 1] = new List<WantedPackage>();
+                try { src.Resolve(ctx); }
+                catch (Exception e) when (keepGoing)
+                {
+                    log.Error($"Source {ctx.Index} ({src.Type}): {e.Message}");
+                    res.Errors[ctx.Index - 1] = e.Message;
+                    res.BySource[ctx.Index - 1] = null;
+                }
             }
-            if (liteProfile == null) AddDependencies(res, log);
-            else CheckDependencies(res, liteProfile, log);
+            try
+            {
+                if (liteProfile == null) AddDependencies(res, log);
+                else CheckDependencies(res, liteProfile, log);
+            }
+            catch (Exception e) when (keepGoing)
+            {
+                log.Error("Dependencies: " + e.Message);
+                res.Errors[-1] = e.Message;
+            }
             return res;
         }
 
