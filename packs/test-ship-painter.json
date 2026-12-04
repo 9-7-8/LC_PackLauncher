@@ -1,0 +1,19 @@
+{
+  "name": "Test: Ship Painter",
+  "description": "Two-player test session for Ship Painter: the mod, its partner mods and their dependencies, at exact versions.",
+  "sources": [
+    {
+      "type": "thunderstore",
+      "mods": [
+        "BepInEx-BepInExPack-5.4.2305",
+        "AinaVT-LethalConfig-1.4.6"
+      ]
+    },
+    {
+      "type": "github",
+      "repos": [
+        "9-7-8/LC_ShipPainter@v0.1.0"
+      ]
+    }
+  ]
+}
