@@ -1,6 +1,6 @@
 {
   "name": "Friends Pack 2026-12-04",
-  "description": "Our 5-8 player pack: 10 new moons, all tested mascot horror, cosmetics and suits, our own mods from GitHub. Every mod tested together on v81 (one player, automated).",
+  "description": "Our 5-8 player pack: 10 new moons, monster hunting (every monster killable, bodies to sell, loot and credits for kills), quality-of-life tweaks, mascot horror, cosmetics and suits, our own mods from GitHub. Every mod tested together on v81 (one player, automated).",
   "sources": [
     {
       "type": "thunderstore",
@@ -100,7 +100,29 @@
         "taffyko-NiceChat-1.2.7",
         "SylviBlossom-TerminalConflictFix-1.2.2",
         "taffyko-QuickQuitToMenu-1.0.1",
-        "flerouwu-LC_FastStartup-1.1.2"
+        "flerouwu-LC_FastStartup-1.1.2",
+        "FlipMods-ReservedWeaponSlot-1.1.5",
+        "FlipMods-ReservedUtilitySlot-1.0.7",
+        "RogueCodes-ReservedKeySlot-2.0.0",
+        "BatTeam-LethalFashion-1.0.8",
+        "CTNOriginals-CrossHair-1.1.2",
+        "granny-ScrapCalculator-1.1.0",
+        "fivetoofive-DetailedScan-1.2.2",
+        "TestAccount666-ScannableTools-1.1.4",
+        "299792458-ScanForEnemies-1.2.1",
+        "NutNutty-AlwaysPickup-1.2.0",
+        "Unyucord-TransmitPunctuation-1.0.3",
+        "PixL-KeepFurniture-1.0.0",
+        "MiffyL-Kill_It_With_Shovel-1.0.1",
+        "KoderTeh-Boombox_Controller-1.2.7",
+        "TwinDimensionalProductions-CoilHeadStare-1.1.0",
+        "Lutschlon-EverythingCanDieAlternative-1.1.83",
+        "Entity378-SellBodiesFixed-1.14.1",
+        "Plotection-MoneyForKills-1.4.4",
+        "TheFluff-GetLootForKills-1.2.5",
+        "doggosuki-Huntdown-1.6.5",
+        "chillosopher-DeathAnimations-0.1.5",
+        "Cantan-VoodooEnemy-2.1.0"
       ]
     },
     {
@@ -115,7 +137,9 @@
         "9-7-8/LC_ShipPainter@v0.1.0",
         "9-7-8/LC_ModpackHarmonizer@v0.1.2",
         "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0",
-        "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.1.0"
+        "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.1.0",
+        "9-7-8/LC_ModForks@VoodooEnemy_v81_Patch-v81.0.0",
+        "9-7-8/LC_ModForks@VileVendingMachine_v81_Fork-v81.0.0"
       ]
     }
   ],
