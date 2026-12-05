@@ -1,19 +1,20 @@
 {
   "name": "Friends Pack 2026-12-04",
-  "description": "Our 5-8 player pack: 10 new moons (incl. the two clown moons), SCP Foundation monsters, items, suits and sounds, lots of new immersive monsters, enemy reskins, monster fixes, Mirage, Brutal Company Minus, Emergency Dice, monster hunting, quality-of-life tweaks, mascot horror, suits, our own mods from GitHub (incl. Blame Finder). Team wipes cost nothing; getting fired costs the ship's scrap, gear and credits only. Tested together on v81 (one player, automated).",
+  "description": "Our 5-8 player pack: 10 new moons (incl. the clown moon Bozoros, a desert and a volcanic moon), SCP Foundation monsters, items, suits and sounds, lots of new immersive monsters, enemy reskins, monster fixes, Mirage, Brutal Company Minus, Emergency Dice, monster hunting, quality-of-life tweaks, mascot horror, suits, our own mods from GitHub (incl. Blame Finder). Team wipes cost nothing; getting fired costs the ship's scrap, gear and credits only. Tested together on v81 (one player, automated).",
   "sources": [
     {
       "type": "thunderstore",
       "mods": [
         "BepInEx-BepInExPack-5.4.2305",
         "notnotnotswipez-MoreCompany-1.14.0",
-        "sfDesat-Orion-2.1.7",
         "sfDesat-Aquatis-2.2.8",
         "Zingar-Atlas_Abyss-1.2.6",
         "LethalMatt-Outpost_31-2.0.0",
         "Guodan-Crest-1.1.2",
         "RosiePies-290_Summit-1.0.6",
         "Zingar-SecretLabs-3.4.5",
+        "Beaniebe-82_Solitude-1.0.2",
+        "DemonMae-Scald_moon-1.1.2",
         "Index154-RouteRandomRedexed-1.7.0",
         "OrtonLongGaming-FreddyBracken-1.0.6",
         "PersonalizedDevelopmentHell-FreddyBrackenSounds-1.0.0",
@@ -105,7 +106,6 @@
         "MissileMann-EliteFlashlight-1.1.0",
         "qwbarch-Mirage-1.29.1",
         "LethalMatt-Bozoros-3.0.4",
-        "Magic_Wesley-Carnate-1.0.0",
         "EliteMasterEric-Coroner-2.4.2",
         "V0id-CoronerFix-1.0.1",
         "Turkeysteaks-CoronerIntegrations-0.7.0",
