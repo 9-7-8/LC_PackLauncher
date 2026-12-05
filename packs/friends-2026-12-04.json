@@ -1,6 +1,6 @@
 {
   "name": "Friends Pack 2026-12-04",
-  "description": "Our 5-8 player pack: 10 new moons (incl. the clown moon Bozoros, a desert and a volcanic moon), SCP Foundation monsters, items, suits and sounds, lots of new immersive monsters, enemy reskins, monster fixes, Mirage, Brutal Company Minus, Emergency Dice, monster hunting, quality-of-life tweaks, mascot horror, suits, our own mods from GitHub (incl. Blame Finder). Team wipes cost nothing; getting fired costs the ship's scrap, gear and credits only. Tested together on v81 (one player, automated).",
+  "description": "Our 5-8 player pack: 10 new moons (incl. the clown moon Bozoros and a desert, a volcanic and a swamp moon), SCP Foundation monsters, items, suits and sounds, lots of new immersive monsters, enemy reskins, monster fixes, Mirage, Brutal Company Minus, Emergency Dice, monster hunting, quality-of-life tweaks, mascot horror, suits, our own mods from GitHub (incl. Blame Finder). Team wipes cost nothing; getting fired costs the ship's scrap, gear and credits only. Tested together on v81 (one player, automated).",
   "sources": [
     {
       "type": "thunderstore",
@@ -8,13 +8,13 @@
         "BepInEx-BepInExPack-5.4.2305",
         "notnotnotswipez-MoreCompany-1.14.0",
         "sfDesat-Aquatis-2.2.8",
-        "Zingar-Atlas_Abyss-1.2.6",
         "LethalMatt-Outpost_31-2.0.0",
         "Guodan-Crest-1.1.2",
         "RosiePies-290_Summit-1.0.6",
         "Zingar-SecretLabs-3.4.5",
         "Beaniebe-82_Solitude-1.0.2",
         "DemonMae-Scald_moon-1.1.2",
+        "DemonMae-Baykal_moon-2.5.3",
         "Index154-RouteRandomRedexed-1.7.0",
         "OrtonLongGaming-FreddyBracken-1.0.6",
         "PersonalizedDevelopmentHell-FreddyBrackenSounds-1.0.0",
@@ -94,6 +94,7 @@
         "KoderTeh-Boombox_Controller-1.2.7",
         "TwinDimensionalProductions-CoilHeadStare-1.1.0",
         "AllToasters-SpectateEnemies-2.9.1",
+        "SillySquad-CustomDeathPenalty-1.9.5",
         "Lutschlon-EverythingCanDieAlternative-1.1.83",
         "Plotection-MoneyForKills-1.4.4",
         "TheFluff-GetLootForKills-1.2.5",
