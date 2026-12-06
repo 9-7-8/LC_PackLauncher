@@ -82,52 +82,12 @@ namespace PackLauncher.Core
     }
 
     /// <summary>
-    /// Where each file of a Thunderstore-format zip goes in a profile, the way r2modman lays out BepInEx mods
-    /// (same rules as lethal-company/tools/add_mod.py):
-    ///  BepInEx/plugins|patchers|core|monomod/X -> BepInEx/&lt;kind&gt;/&lt;Key&gt;/X, BepInEx/config/X -> BepInEx/config/X,
-    ///  other root files and folders -> BepInEx/plugins/&lt;Key&gt;/..., and BepInEx-BepInExPack's "BepInExPack/" folder -> profile root.
+    /// Checks on mod zips: what a zip not known to be Thunderstore-format holds, blocked file types, config files.
+    /// Where each file goes is ManagerLayout (exactly Thunderstore Mod Manager / r2modman's rules).
     /// </summary>
     public static class Layout
     {
-        static readonly string[] Kinds = { "plugins", "patchers", "core", "monomod" };
         public const string BepInExPackKey = "BepInEx-BepInExPack";
-
-        /// <summary>Profile-relative destination ('/' separators), or null to skip the file.</summary>
-        public static string Map(string key, string rel, bool zipHasBepInExFolder)
-        {
-            var parts = rel.Split('/');
-            if (key == BepInExPackKey)
-            {
-                // Only the loader: BepInExPack/... goes to the profile root; icon, manifest and readme are skipped.
-                if (parts.Length >= 2 && parts[0].Equals("BepInExPack", StringComparison.OrdinalIgnoreCase)) return string.Join("/", parts.Skip(1));
-                return null;
-            }
-            string[] inBase;
-            if (zipHasBepInExFolder)
-            {
-                if (parts[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase)) inBase = parts.Skip(1).ToArray();
-                else if (parts.Length > 1 && IsKind(parts[0], true)) return null; // like add_mod.py: root plugins/config/... ignored when a BepInEx folder exists
-                else return Plugin(key, parts);
-                if (inBase.Length == 0) return null;
-                if (inBase.Length == 1) return Plugin(key, inBase); // a loose file directly under BepInEx/
-            }
-            else inBase = parts;
-
-            if (inBase.Length > 1 && IsKind(inBase[0], true))
-            {
-                var kind = inBase[0].ToLowerInvariant();
-                var rest = string.Join("/", inBase.Skip(1));
-                if (kind == "config") return "BepInEx/config/" + rest;
-                return $"BepInEx/{kind}/{key}/{rest}";
-            }
-            if (zipHasBepInExFolder) return Plugin(key, inBase);
-            return Plugin(key, parts);
-        }
-
-        static bool IsKind(string s, bool includeConfig) =>
-            Kinds.Any(k => k.Equals(s, StringComparison.OrdinalIgnoreCase)) || (includeConfig && s.Equals("config", StringComparison.OrdinalIgnoreCase));
-
-        static string Plugin(string key, IEnumerable<string> parts) => $"BepInEx/plugins/{key}/" + string.Join("/", parts);
 
         /// <summary>
         /// Works out how a zip is laid out, for zips that are not known to be Thunderstore-format (direct links, Nexus).
@@ -155,9 +115,6 @@ namespace PackLauncher.Core
             var top = rels.Select(r => r.Split('/')[0] + (r.Contains("/") ? "/" : "")).Distinct().Take(12);
             throw new InvalidDataException("Don't know how to install this zip (no manifest.json, BepInEx folder, plugins folder or DLL at its top). It holds: " + string.Join(", ", top));
         }
-
-        public static bool HasBepInExFolder(IEnumerable<string> rels) =>
-            rels.Any(r => r.Split('/').Length > 1 && r.Split('/')[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase));
 
         static readonly string[] BlockedExtensions = { ".exe", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".scr", ".com", ".msi", ".msp", ".lnk", ".reg", ".hta", ".cpl", ".pif" };
 

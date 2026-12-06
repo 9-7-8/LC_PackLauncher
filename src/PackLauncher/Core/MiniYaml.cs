@@ -172,6 +172,16 @@ namespace PackLauncher.Core
                         { sb.Append((char)cp); k += 4; }
                         else throw new FormatException($"YAML line {lineNo}: bad \\u escape");
                         break;
+                    case 'x':
+                        if (k + 2 < inner.Length && int.TryParse(inner.Substring(k + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var xb))
+                        { sb.Append((char)xb); k += 2; }
+                        else throw new FormatException($"YAML line {lineNo}: bad \\x escape");
+                        break;
+                    case 'U':
+                        if (k + 8 < inner.Length && int.TryParse(inner.Substring(k + 1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var big))
+                        { sb.Append(char.ConvertFromUtf32(big)); k += 8; }
+                        else throw new FormatException($"YAML line {lineNo}: bad \\U escape");
+                        break;
                     default: sb.Append('\\').Append(e); break;
                 }
             }

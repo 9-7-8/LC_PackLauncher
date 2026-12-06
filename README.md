@@ -193,7 +193,7 @@ In Lite mode:
 
 - `thunderstore` and `thunderstore-code` sources are skipped: your mod manager installs those.
 - The `github`, `url` and `nexus` mods go into `BepInEx\plugins\<Author-Mod>\` (and `patchers` / `config` if their zip
-  has them), the same layout your manager uses.
+  has them), the same layout your manager uses (see [Where each file goes](#where-each-file-goes)).
 - Their Thunderstore dependencies are not installed. If one is missing from the profile, the app says
   "install X in your mod manager".
 - The app never overwrites your manager's files. If the profile already has that mod's folder, any of its files, or a
@@ -217,13 +217,36 @@ Does your mod manager delete the added mods? From reading r2modman's and Gale's 
   DLLs stay. Press Install / Update again afterwards.
 - Exporting a profile (code or file) from your manager doesn't include the added mods' DLLs.
 
+## Where each file goes
+
+Exactly where Thunderstore Mod Manager and r2modman put it (since 0.2.1). `src/PackLauncher/Core/ManagerLayout.cs` is a
+port of r2modman's install rules for Lethal Company (`InstallRulePluginInstaller` with the `installRules` of its
+`ecosystem.json`, and `BepInExInstaller`):
+
+- Files go by extension: `.mm.dll` to `BepInEx/monomod/<Author-Mod>/`, everything else to `BepInEx/plugins/<Author-Mod>/`,
+  with only their file name. A file inside a folder that isn't a BepInEx folder is flattened
+  (`FSharp.Core/FSharp.Core.dll` lands in `BepInEx/plugins/<Author-Mod>/FSharp.Core.dll`).
+- A folder named `plugins`, `core`, `patchers`, `monomod` or `config` (any case, at any depth) is copied with its
+  subfolders into `BepInEx/<that kind>/<Author-Mod>/` (`config` straight into `BepInEx/config/`).
+- When two files land on the same path, the later one wins (the manager copies in folder order and overwrites).
+- BepInExPack: its `BepInExPack/` folder goes to the profile root, without its manifest, readme and icon.
+- A zip that isn't Thunderstore-format (a direct link, Nexus) is checked first (it must have a manifest, a BepInEx or
+  plugins folder, or DLLs at its top, maybe inside one wrapping folder, which is stripped), then laid out the same way.
+
+Before 0.2.1 the app kept folders the manager flattens. One mod broke from that: Mirage hung the game at the splash
+screen when its `FSharp.Core.dll` sat in a subfolder. A profile installed by an older version has every package
+installed again once, on the next Install / Update (the confirmation lists them as "again").
+
+Checked file for file (paths and SHA-256) against a profile Thunderstore Mod Manager made, for the whole
+`packs/friends-2026-12-04` pack.
+
 ## How it launches the game (Full mode)
 
 The same way r2modman does:
 
 1. The pack's mods are in the app's own profile folder, in r2modman's layout
    (`BepInEx/plugins/<Author-Mod>/…`, `BepInEx/patchers/…`, `BepInEx/core/…`, `BepInEx/config/…`, plus `mods.yml`).
-   BepInExPack's loader files sit at the profile's root.
+   BepInExPack's loader files sit at the profile's root. See [Where each file goes](#where-each-file-goes).
 2. **Play** copies BepInEx's three doorstop files from the profile into the game folder, but only if they are
    missing or different. Apart from Lite mode's mod files, these are the **only** files the app ever writes outside
    `%APPDATA%\PackLauncher`:

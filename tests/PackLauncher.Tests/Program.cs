@@ -280,6 +280,8 @@ mods:
             Throws<FormatException>(() => MiniYaml.Parse("a: 1\n   b: 2\n"), "yaml bad indent");
             Throws<FormatException>(() => MiniYaml.Parse("a: {x: 1}\n"), "yaml flow map");
             Throws<FormatException>(() => MiniYaml.Parse("just text\n"), "yaml no key");
+            Check((string)((Dictionary<string, object>)MiniYaml.Parse("a: \"\\x41\\U0001F600\"\n"))["a"] == "A\U0001F600", "yaml \\x and \\U escapes (as the mod manager writes them)");
+            Throws<FormatException>(() => MiniYaml.Parse("a: \"\\xZZ\"\n"), "yaml bad \\x escape");
             Throws<InvalidDataException>(() => Thunderstore.ParseExport("mods:\n  - name: Bad\n", out _), "export bad name");
             Throws<InvalidDataException>(() => Thunderstore.ParseExport("mods:\n  - name: A-B\n    version:\n      major: 1\n", out _), "export missing minor");
 
@@ -351,17 +353,19 @@ mods:
 
         static void LayoutTests()
         {
-            Check(Layout.Map("9_7_8-ColliderFix", "BepInEx/plugins/ColliderFix/ColliderFix.dll", true) == "BepInEx/plugins/9_7_8-ColliderFix/ColliderFix/ColliderFix.dll", "plugins in BepInEx folder");
-            Check(Layout.Map("A-B", "icon.png", true) == "BepInEx/plugins/A-B/icon.png", "root file");
-            Check(Layout.Map("A-B", "B.dll", false) == "BepInEx/plugins/A-B/B.dll", "root dll");
-            Check(Layout.Map("A-B", "plugins/B.dll", false) == "BepInEx/plugins/A-B/B.dll", "root plugins folder");
-            Check(Layout.Map("A-B", "patchers/P.dll", false) == "BepInEx/patchers/A-B/P.dll", "root patchers folder");
-            Check(Layout.Map("A-B", "BepInEx/patchers/P.dll", true) == "BepInEx/patchers/A-B/P.dll", "patchers in BepInEx folder");
-            Check(Layout.Map("A-B", "BepInEx/config/b.cfg", true) == "BepInEx/config/b.cfg", "config");
-            Check(Layout.Map("A-B", "Assets/thing.bundle", false) == "BepInEx/plugins/A-B/Assets/thing.bundle", "other folder");
-            Check(Layout.Map("BepInEx-BepInExPack", "BepInExPack/winhttp.dll", false) == "winhttp.dll", "bepinexpack loader");
-            Check(Layout.Map("BepInEx-BepInExPack", "BepInExPack/BepInEx/core/BepInEx.Preloader.dll", false) == "BepInEx/core/BepInEx.Preloader.dll", "bepinexpack core");
-            Check(Layout.Map("BepInEx-BepInExPack", "icon.png", false) == null, "bepinexpack icon skipped");
+            // Exactly Thunderstore Mod Manager / r2modman's layout (ManagerLayout; proven file for file against a manager-made profile)
+            string At(string key, params string[] entries) => string.Join(" | ", ManagerLayout.Plan(key, entries).OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key));
+            Check(At("9_7_8-ColliderFix", "BepInEx/plugins/ColliderFix/ColliderFix.dll") == "BepInEx/plugins/9_7_8-ColliderFix/ColliderFix/ColliderFix.dll", "plugins folder copied with its subfolders");
+            Check(At("A-B", "icon.png") == "BepInEx/plugins/A-B/icon.png", "root file");
+            Check(At("A-B", "plugins/B.dll") == "BepInEx/plugins/A-B/B.dll", "root plugins folder");
+            Check(At("A-B", "patchers/P.dll") == "BepInEx/patchers/A-B/P.dll" && At("A-B", "BepInEx/patchers/P.dll") == "BepInEx/patchers/A-B/P.dll", "patchers");
+            Check(At("A-B", "BepInEx/config/b.cfg") == "BepInEx/config/b.cfg" && At("A-B", "config/b.cfg") == "BepInEx/config/b.cfg", "config");
+            Check(At("qwbarch-MirageCore", "FSharp.Core/FSharp.Core.dll", "manifest.json") == "BepInEx/plugins/qwbarch-MirageCore/FSharp.Core.dll | BepInEx/plugins/qwbarch-MirageCore/manifest.json",
+                "a folder that isn't a BepInEx folder is flattened, as the manager does (the old layout kept it and Mirage hung)");
+            Check(At("A-B", "Assets/thing.bundle") == "BepInEx/plugins/A-B/thing.bundle", "other folder flattened");
+            Check(At("A-B", "X.mm.dll") == "BepInEx/monomod/A-B/X.mm.dll", "monomod by extension");
+            Check(At("BepInEx-BepInExPack", "BepInExPack/winhttp.dll", "BepInExPack/BepInEx/core/BepInEx.Preloader.dll", "BepInExPack/manifest.json", "icon.png")
+                == "BepInEx/core/BepInEx.Preloader.dll | winhttp.dll", "BepInExPack: loader at the profile root, no manifest or icon");
             Check(Installer.MapCodeFile("config/a.cfg") == "BepInEx/config/a.cfg", "code config");
             Check(Installer.MapCodeFile("BepInEx/plugins/x753-More_Suits/moresuits/a.json") == "BepInEx/plugins/x753-More_Suits/moresuits/a.json", "code BepInEx file");
             Check(Installer.MapCodeFile("winhttp.dll") == null, "code root file skipped");

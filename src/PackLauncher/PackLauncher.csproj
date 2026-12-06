@@ -9,10 +9,10 @@
     <Company>9-7-8</Company>
     <Authors>9-7-8</Authors>
     <Copyright>Copyright (C) 2026 9-7-8. GPL-3.0-or-later.</Copyright>
-    <Version>0.2.0</Version>
-    <FileVersion>0.2.0.0</FileVersion>
-    <AssemblyVersion>0.2.0.0</AssemblyVersion>
-    <InformationalVersion>0.2.0</InformationalVersion>
+    <Version>0.2.1</Version>
+    <FileVersion>0.2.1.0</FileVersion>
+    <AssemblyVersion>0.2.1.0</AssemblyVersion>
+    <InformationalVersion>0.2.1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <NeutralLanguage>en</NeutralLanguage>
     <ApplicationIcon>app.ico</ApplicationIcon>

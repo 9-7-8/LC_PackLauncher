@@ -236,6 +236,14 @@ namespace PackLauncher.Tests
                 Check(lines.Any(l => l.Contains("Skipped Me-Clash") && l.Contains("same file name")), "same-name plugin skipped with a warning");
                 Check(File.ReadAllText(Path.Combine(profile, "mods.yml")) == "theirs", "manager's mods.yml untouched");
 
+                // a profile an older app laid out (before ManagerLayout): its packages are installed again, once
+                var st = ProfileState.Load(target.StateFile);
+                Check(st.LayoutVersion == ProfileState.CurrentLayout, "ledger records the manager layout");
+                Check(!Installer.MakePlan(res, st).Changes.Any(c => c.Key == "Me-Ours"), "current layout: nothing to redo");
+                st.LayoutVersion = 0;
+                var redo = Installer.MakePlan(res, st).Changes.FirstOrDefault(c => c.Key == "Me-Ours");
+                Check(redo != null && redo.Kind == ChangeKind.Update && redo.OldVersion == redo.NewVersion && redo.ToString().Contains("laid out like the mod manager"), "older layout: installed again: " + redo);
+
                 // a file the user changed afterwards is not deleted
                 var manifest = Path.Combine(profile, "BepInEx", "plugins", "Me-Ours", "manifest.json");
                 File.WriteAllText(manifest, "edited");

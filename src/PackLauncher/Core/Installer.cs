@@ -34,6 +34,12 @@ namespace PackLauncher.Core
         public string ApprovedSources { get; set; }
         public List<string> AppliedCodes { get; set; } = new List<string>();
         public List<InstalledPackage> Packages { get; set; } = new List<InstalledPackage>();
+        /// <summary>
+        /// 2 = packages laid out exactly like Thunderstore Mod Manager / r2modman (ManagerLayout, since 0.2.1). 0 = an older
+        /// app's layout (it kept folders the manager flattens, which broke Mirage): those packages are installed again.
+        /// </summary>
+        public int LayoutVersion { get; set; }
+        public const int CurrentLayout = 2;
 
         public static string PathFor(string profileDir, bool lite) =>
             lite ? Path.Combine(profileDir, "BepInEx", "packlauncher-installed.json") : Path.Combine(profileDir, "packlauncher-state.json");
@@ -64,7 +70,9 @@ namespace PackLauncher.Core
             switch (Kind)
             {
                 case ChangeKind.Add: return $"+ add     {Key} {NewVersion}  ({Source})";
-                case ChangeKind.Update: return $"~ update  {Key} {OldVersion} -> {NewVersion}  ({Source})";
+                case ChangeKind.Update: return OldVersion == NewVersion
+                    ? $"~ again   {Key} {NewVersion}  (laid out like the mod manager does)"
+                    : $"~ update  {Key} {OldVersion} -> {NewVersion}  ({Source})";
                 case ChangeKind.Remove: return $"- remove  {Key} {OldVersion}";
                 default: return $"* settings from profile code {Key} (overwrites those config files)";
             }
@@ -95,7 +103,7 @@ namespace PackLauncher.Core
             foreach (var w in res.Packages.Values.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
             {
                 if (!have.TryGetValue(w.Key, out var h)) plan.Changes.Add(new Change { Kind = ChangeKind.Add, Key = w.Key, NewVersion = w.Version, Source = w.Source });
-                else if (h.Version != w.Version || (h.Identity ?? "") != (w.Identity ?? ""))
+                else if (h.Version != w.Version || (h.Identity ?? "") != (w.Identity ?? "") || state.LayoutVersion < ProfileState.CurrentLayout)
                     plan.Changes.Add(new Change { Kind = ChangeKind.Update, Key = w.Key, OldVersion = h.Version, NewVersion = w.Version, Source = w.Source });
             }
             foreach (var h in state.Packages.Where(h => !res.Packages.ContainsKey(h.Key)).OrderBy(h => h.Key, StringComparer.OrdinalIgnoreCase))
@@ -166,6 +174,8 @@ namespace PackLauncher.Core
                 log.Info($"Applied {count} settings files from profile code {c.Key}");
             }
 
+            state.LayoutVersion = ProfileState.CurrentLayout;
+            state.Save(target.StateFile);
             if (!target.Lite) WriteModsYml(profileDir, state);
             log.Info("Profile is up to date.");
         }
@@ -208,18 +218,11 @@ namespace PackLauncher.Core
             using (var zip = ZipFile.OpenRead(file))
             {
                 var rels = zip.Entries.Select(e => ZipSafety.SafeRelative(e.FullName)).Where(r => r != null).ToList(); // throws on unsafe paths
-                string prefix = "";
-                bool hasBep;
-                if (key == Layout.BepInExPackKey) hasBep = false;
-                else if (trustedLayout) hasBep = Layout.HasBepInExFolder(rels);
-                else prefix = Layout.Detect(rels, out hasBep);
-                var result = new List<(string, string)>();
-                foreach (var rel in rels.Where(r => r.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-                {
-                    var dest = Layout.Map(key, rel.Substring(prefix.Length), hasBep);
-                    if (dest != null) result.Add((rel, dest));
-                }
-                return result;
+                // A zip not known to be Thunderstore-format (direct link, Nexus): check what it is, and strip one wrapping folder.
+                string prefix = key == Layout.BepInExPackKey || trustedLayout ? "" : Layout.Detect(rels, out _);
+                var inner = rels.Where(r => r.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && r.Length > prefix.Length).Select(r => r.Substring(prefix.Length));
+                // Exactly where Thunderstore Mod Manager / r2modman put each file (ManagerLayout: a port of their install rules).
+                return ManagerLayout.Plan(key, inner).Select(kv => (prefix + kv.Value, kv.Key)).ToList();
             }
         }
 
