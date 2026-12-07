@@ -4,8 +4,7 @@ A small Windows mod manager for **Lethal Company**. It installs one modpack from
 (Thunderstore, GitHub releases, Nexus Mods and direct links) and starts the game with it.
 It's made to hand to friends: one `.exe`. Type the pack name, press **Install / Update**, then **Play**.
 
-Version 0.2.0 (pre-release: tested by its author on one PC, not yet by friends; not released yet, the newest release
-is 0.1.1). Licence: GPL-3.0 (see `LICENSE`). What changed in each version: [Changes](#changes).
+Version 0.2.1 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`). What changed in each version: [Changes](#changes).
 
 ## For friends: how to use it
 

@@ -22,6 +22,17 @@ namespace PackLauncher.Tests
             Detection();
             LiteLedger();
             Replaces();
+            VersionMatches();
+        }
+
+        /// <summary>The version the app shows (window title, log, User-Agent) is the exe's own &lt;Version&gt; in the csproj
+        /// (0.2.1 shipped showing 0.2.0).</summary>
+        static void VersionMatches()
+        {
+            var csproj = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "src", "PackLauncher", "PackLauncher.csproj"));
+            if (!File.Exists(csproj)) { Check(false, "csproj found for the version check: " + csproj); return; }
+            var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(csproj), "<Version>([^<]+)</Version>");
+            Check(m.Success && AppInfo.Version == m.Groups[1].Value, $"AppInfo.Version {AppInfo.Version} matches the csproj's <Version> {m.Groups[1].Value}");
         }
 
         static WantedPackage Fake(string key, string version, bool isExplicit, params string[] deps)

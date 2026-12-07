@@ -16,7 +16,7 @@ namespace PackLauncher
     {
         public const string Name = "Pack Launcher";        // shown in the window and dialogs
         public const string FolderName = "PackLauncher";   // %APPDATA%\<FolderName>
-        public const string Version = "0.2.0";
+        public const string Version = "0.2.1";
 
         public static string UserAgent => $"{FolderName}/{Version} (Lethal Company modpack installer)";
 
