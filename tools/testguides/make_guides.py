@@ -9,7 +9,8 @@ VERSION = "0.1.1"
 RELEASE = f"https://github.com/9-7-8/LC_PackLauncher/releases/tag/v{VERSION}"
 ZIP_SHA = "d27e4042beb485789312f795ff3f7c01361638b48455c371fe062f5e82494011"
 EXE_SHA = "3b1f6b4abf6a20b135c450476d488768ae08330c1b257f87e89fd73ed77a1be6"
-UPLOAD = "<tailnet-host>/"
+# The upload page address is private (tailnet): set TESTGUIDE_UPLOAD_URL when generating guides.
+UPLOAD = os.environ.get("TESTGUIDE_UPLOAD_URL", "<upload page address, ask the mod author>")
 
 # resolved packages per pack, from the dry run
 resolved = {}
