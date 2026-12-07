@@ -286,14 +286,14 @@
     {
       "type": "github",
       "repos": [
-        "9-7-8/company-rnd@v0.6.0",
-        "9-7-8/LC_CrewExpendable@v0.2.0",
+        "9-7-8/company-rnd@v0.6.1",
+        "9-7-8/LC_CrewExpendable@v0.2.1",
         "9-7-8/LC_Pegasus@v0.3.0",
         "9-7-8/LC_ColliderFix@v0.1.2",
         "9-7-8/LC_LazyMoons@v0.1.0",
         "9-7-8/LC_SuitTailor@v0.4.0",
         "9-7-8/LC_ShipPainter@v0.2.0",
-        "9-7-8/LC_ModpackHarmonizer@v0.1.18",
+        "9-7-8/LC_ModpackHarmonizer@v0.1.19",
         "9-7-8/LC_ModForks@LCSoundTool_v81_Fork-v81.1.0",
         "9-7-8/LC_ModForks@CustomSounds_v81_Fork-v81.2.0",
         "9-7-8/LC_ModForks@VoodooEnemy_v81_Patch-v81.0.0",
