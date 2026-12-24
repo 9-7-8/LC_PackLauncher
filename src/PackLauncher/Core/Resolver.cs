@@ -111,9 +111,29 @@ namespace PackLauncher.Core
             }
         }
 
-        /// <summary>The pack's replacement for an original, if the pack has one and it is in the pack; otherwise null.</summary>
+        /// <summary>
+        /// Loader packs made for other games or other BepInEx builds (bbepis-BepInExPack is the generic pack, the
+        /// RiskofThunder ones are Risk of Rain 2's). Some mods (cosmetics often) name them as dependencies by mistake.
+        /// The game's own BepInEx-BepInExPack stands in for them, always, whichever mod asks: installing them next to it
+        /// puts a second BepInEx (and RoR2's patches) into the profile. A pack that lists one itself still gets it.
+        /// </summary>
+        public static readonly Dictionary<string, string> LoaderReplaces = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["bbepis-BepInExPack"] = Layout.BepInExPackKey,
+            ["RiskofThunder-RoR2BepInExPack"] = Layout.BepInExPackKey,
+            ["RiskofThunder-BepInEx_GUI"] = Layout.BepInExPackKey,
+            ["RiskofThunder-FixPluginTypesSerialization"] = Layout.BepInExPackKey,
+        };
+
+        /// <summary>The pack's replacement for an original, if the pack has one and it is in the pack; otherwise null.
+        /// The loader packs above always map to BepInEx-BepInExPack (never installed as a dependency).</summary>
         public static string Replacement(Resolution res, string key, Log log = null)
         {
+            if (LoaderReplaces.TryGetValue(key, out var loader) && (res.Pack == null || !res.Pack.Replaces.ContainsKey(key)))
+            {
+                if (log != null && res.WarnedReplacements.Add(key)) log.Info($"Leaving out {key}: a mod lists it, but it is another game's loader pack; {loader} stands in for it.");
+                return loader;
+            }
             if (res.Pack == null || !res.Pack.Replaces.TryGetValue(key, out var to)) return null;
             if (res.Packages.ContainsKey(to)) return to;
             if (log != null && res.WarnedReplacements.Add(key)) log.Warn($"The pack says {to} replaces {key}, but {to} isn't in the pack; installing {key} instead.");

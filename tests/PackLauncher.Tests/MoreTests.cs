@@ -77,6 +77,24 @@ namespace PackLauncher.Tests
                 res3.Packages[p.Key] = p;
             Resolver.AddDependencies(res3, log);
             Check(res3.Packages.ContainsKey("9_7_8-LCSoundTool_v81_Fork") && res3.Packages.ContainsKey("Lib-Thing"), "fork's own dependencies kept through the replacement");
+
+            // other games' loader packs (a hat mod asking for bbepis-BepInExPack and RoR2's packs): always left out,
+            // with or without a "replaces" in the pack; the game's BepInEx-BepInExPack stands in
+            foreach (var pk in new[] { pack, new Pack() })
+            {
+                var res4 = new Resolution { Pack = pk };
+                foreach (var p in new[] { Fake("BepInEx-BepInExPack", "5.4.2305", false),
+                                          Fake("Hats-SomeHats", "1.0.0", true, "bbepis-BepInExPack-5.4.2122", "RiskofThunder-RoR2BepInExPack-1.50.1",
+                                               "RiskofThunder-BepInEx_GUI-3.0.3", "RiskofThunder-FixPluginTypesSerialization-1.1.0", "BepInEx-BepInExPack-5.4.2100") })
+                    res4.Packages[p.Key] = p;
+                Resolver.AddDependencies(res4, log);
+                Check(res4.Packages.Count == 2 && res4.Packages.ContainsKey("BepInEx-BepInExPack") && res4.Packages.ContainsKey("Hats-SomeHats"), "loader packs a hat mod names are left out; BepInEx-BepInExPack kept");
+                Check(Resolver.Replacement(res4, "BBEPIS-bepinexpack") == "BepInEx-BepInExPack", "bbepis-BepInExPack maps to BepInEx-BepInExPack, any case");
+            }
+            // the pack's own "replaces" entry for a loader pack wins
+            var res5 = new Resolution { Pack = PackParser.Parse(@"{""sources"":[{""type"":""github"",""repos"":[""a/b""]}],""replaces"":{""bbepis-BepInExPack"":""Me-MyLoader""}}") };
+            res5.Packages["Me-MyLoader"] = Fake("Me-MyLoader", "1.0.0", true);
+            Check(Resolver.Replacement(res5, "bbepis-BepInExPack") == "Me-MyLoader", "the pack's own replaces for a loader pack wins");
         }
 
         static void SourceParsing()

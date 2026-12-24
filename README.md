@@ -4,7 +4,7 @@ A small Windows mod manager for **Lethal Company**. It installs one modpack from
 (Thunderstore, GitHub releases, Nexus Mods and direct links) and starts the game with it.
 It's made to hand to friends: one `.exe`. Type the pack name, press **Install / Update**, then **Play**.
 
-Version 0.2.1 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`). What changed in each version: [Changes](#changes).
+Version 0.2.2 (pre-release: tested by its author on one PC, not yet by friends). Licence: GPL-3.0 (see `LICENSE`). What changed in each version: [Changes](#changes).
 
 ## For friends: how to use it
 
@@ -120,6 +120,10 @@ Rules:
   while the fork is in the pack; otherwise the original is installed as usual (with a warning). The replacements are
   shown with the sources before the first install. Version 0.1.0 ignores this field and installs both (the fork's
   higher version still wins in BepInEx).
+- **Other games' loader packs are never installed**: `bbepis-BepInExPack` and Risk of Rain 2's `RiskofThunder-RoR2BepInExPack`,
+  `RiskofThunder-BepInEx_GUI` and `RiskofThunder-FixPluginTypesSerialization`. Some mods (cosmetics often) list them as
+  dependencies by mistake; the game's own `BepInEx-BepInExPack` stands in for them, as if the pack had a `replaces`
+  entry (since 0.2.2). A pack that names one of them itself, or has its own `replaces` entry for it, still gets that.
 - An unknown `type` stops with "this version doesn't know it". That way new kinds of source can be added later
   without older copies doing something wrong. In the code, each source is a class implementing `ISource`, registered
   by its `type` in `PackParser.Types`.
@@ -376,6 +380,8 @@ and `AssemblyName` / `Product` / `AssemblyTitle` in `src/PackLauncher/PackLaunch
 
 ## Changes
 
+- **0.2.2**: other games' loader packs (`bbepis-BepInExPack`, the `RiskofThunder` packs) are left out whichever mod
+  lists them as a dependency; `BepInEx-BepInExPack` stands in for them.
 - **0.2.0** (not released yet): **View / edit pack...**, a pack view and editor (see
   [Pack view and editor](#pack-view-and-editor)): every mod by source with its dependencies indented under it,
   replacements shown, and adding, removing and re-versioning Thunderstore mods and GitHub releases, editing the name and
